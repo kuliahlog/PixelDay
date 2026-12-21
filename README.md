@@ -18,12 +18,12 @@ Frontend menggunakan Flutter, Dart, dan Provider. Tahap pertama memakai data fik
 
 ## Kolaborasi frontend
 
-| Anggota | Fokus | Branch pertama |
+| Anggota | Fokus | Branch pribadi |
 |---|---|---|
-| Ridwan · FE01–FE06 | Kerangka Flutter, sesi, kalender, detail, hapus, profil, dan pengujian | `feat/ridwan-shell` |
-| Radit · FE07–FE12 | Kontrak dan data mock, editor, statistik, komponen bersama, Tentang, dan pengujian | `feat/radit-store-contract` |
+| Ridwan · FE01–FE06 | Kerangka Flutter, sesi, kalender, detail, hapus, profil, dan pengujian | `ridwan` |
+| Radit · FE07–FE12 | Kontrak dan data mock, editor, statistik, komponen bersama, Tentang, dan pengujian | `radit` |
 
-Buat branch per fitur dari `main` terbaru. Pasangan meninjau pull request sebelum merge ke `main`. Ikuti [urutan branch](docs/PEMBAGIAN-TUGAS.md#skema-branch), [struktur folder](docs/PEMBAGIAN-TUGAS.md#struktur-proyek-flutter), dan [contoh perintah Git](docs/PEMBAGIAN-TUGAS.md#github-dan-serah-terima).
+Gunakan [tiga branch permanen](docs/PEMBAGIAN-TUGAS.md#skema-branch). Uji fitur di branch pribadi dengan mock, lalu minta pasangan meninjau pull request ke `main`. Setelah merge, sinkronkan kedua branch pribadi dari `main` dan [uji alur lintas fitur](docs/PEMBAGIAN-TUGAS.md#pengujian-frontend). Lihat [struktur folder](docs/PEMBAGIAN-TUGAS.md#struktur-proyek-flutter) dan [contoh perintah Git](docs/PEMBAGIAN-TUGAS.md#github-dan-serah-terima).
 
 ## Dokumentasi proyek
 

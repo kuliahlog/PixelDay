@@ -4,17 +4,21 @@
 
 ## Skema branch
 
-Gunakan satu branch permanen, `main`, yang selalu bisa dijalankan setelah kerangka Flutter tersedia. Setiap orang membuka satu branch pendek per fitur dari `main` terbaru. Pasangan meninjau pull request (PR) sebelum merge. Dengan cara ini, kalender dan editor bisa dikembangkan bersamaan tanpa menunggu dua branch pribadi selesai seluruhnya.
+Gunakan **tiga branch permanen**. Ridwan bekerja di `ridwan` (FE01–FE06), Radit di `radit` (FE07–FE12). `main` menyimpan hasil integrasi yang bisa dijalankan setelah kerangka Flutter tersedia.
+
+Satu anggota mengerjakan satu tiket aktif. Buka pull request (PR) dari branch pribadi ke `main` untuk setiap bagian yang siap diuji. Tunggu PR digabung sebelum mendorong tiket berikutnya karena commit baru pada branch yang sama ikut masuk ke PR terbuka. Setelah merge, pertahankan branch pribadi dan sinkronkan dari `main`.
+
+### Urutan pengerjaan dan integrasi
 
 | Urutan | Ridwan | Radit | Hasil setelah PR digabung ke `main` |
 |---|---|---|---|
-| 1. Fondasi | FE01 `feat/ridwan-shell` | FE09a `feat/radit-store-contract` | Kerangka Android dan kontrak jurnal. Ridwan saja yang membuat proyek Flutter. Radit bisa menyiapkan model Dart dan seed secara paralel; gabungkan kerangka dahulu. |
-| 2. Data lokal | FE02 `feat/ridwan-auth` | FE09b `feat/radit-store-mock` | Login simulasi, dua akun dan CRUD di memori. |
-| 3. Komponen | FE04 `feat/ridwan-detail` | FE10 `feat/radit-widget` | Detail, dialog konfirmasi, legenda dan komponen bersama siap dipakai. |
-| 4. Alur inti | FE03 `feat/ridwan-kalender` | FE08 `feat/radit-editor` | Ketuk tanggal → tambah → detail → ubah → hapus. |
-| 5. Pelengkap | FE05 `feat/ridwan-profil` | FE07 `feat/radit-statistik`, lalu FE11 `feat/radit-tentang` | Profil memasok nama ke Tentang; grafik dan kalender membaca sumber yang sama. |
-| 6. Integrasi UI | FE01 lanjutan `feat/ridwan-integrasi-mock` | Tinjau alur editor dan statistik | Semua rute terhubung, demo dengan seed dapat diulang tanpa konfigurasi layanan. |
-| 7. Regresi | FE06 `test/ridwan-uji-kalender` | FE12 `test/radit-uji-jurnal` | Uji frontend lulus dengan mock. Catat terpisah kasus yang masih perlu REST. |
+| 1. Fondasi | FE01: kerangka Android, tema dan rute | FE09a: model, kontrak dan seed | Hanya Ridwan membuat proyek Flutter. Radit menyiapkan model secara paralel. Gabungkan FE01 dahulu, lalu FE09a. |
+| 2. Data lokal | FE02: login dan sesi simulasi | FE09b: store dan CRUD di memori | Dua akun fiktif, data terpisah. |
+| 3. Komponen | FE04: detail dan dialog | FE10: palet, legenda dan widget | Kedua anggota mengambil fondasi dari `main` sebelum menguji kalender dan editor. |
+| 4. Alur inti | FE03: kalender dan navigasi | FE08: editor tambah dan ubah | Ketuk tanggal → tambah → detail → ubah → hapus. |
+| 5. Pelengkap | FE05: profil dan identitas tim | FE07: statistik, lalu FE11: Tentang | Profil memasok nama ke Tentang; grafik dan kalender membaca sumber yang sama. |
+| 6. Integrasi UI | FE01 lanjutan: hubungkan rute dan Provider | Periksa editor dan statistik | Semua layar terhubung, demo dengan seed dapat diulang tanpa konfigurasi layanan. |
+| 7. Regresi | FE06: sesi, navigasi dan kalender | FE12: jurnal, editor dan statistik | Jalankan [uji integrasi](#pengujian-frontend) pada commit `main` yang sama. |
 
 Mulai tiket berikutnya setelah prasyaratnya masuk `main`, tanpa harus menunggu seluruh baris selesai. Ridwan memasang rute yang sudah tersedia secara bertahap di PR miliknya agar alur inti bisa didemokan sebelum langkah 6. Bila fitur perlu perubahan kontrak, gabungkan PR kecil milik pemilik kontrak lebih dahulu. Lihat [langkah GitHub](#github-dan-serah-terima) untuk contoh perintah.
 
@@ -93,6 +97,24 @@ Kalender, Detail, Editor, Statistik → JournalStore → JournalGateway → Mock
 3. Simulasikan login sukses, kredensial salah, koneksi gagal, respons lambat dan gagal muat setelah simpan. Saat logout kosongkan store, draf dan filter. Untuk uji buka ulang, simpan hanya ID sesi simulasi terpisah dari sesi rilis. Data jurnal mock kembali ke seed setelah proses dimulai ulang.
 4. **Uji bersama:** mulai dengan 5 hari dan Senang 2/5. Tambah Marah pada 4 Desember → 6 hari. Ubah menjadi Senang → 3/6 (50%). Hapus → kembali 5 hari. Filter 2–5 Desember → statistik 3 hari, kalender tetap 5. Masuk akun kedua → kosong.
 
+### Pengujian frontend
+
+**Uji mandiri di branch pribadi.** Ambil prasyarat yang sudah masuk `main`. Setiap tes memakai salinan seed baru. Kalian tidak perlu mengambil branch pasangan atau menunggu semua layar selesai. Contoh: Ridwan bisa menguji tanggal yang dikirim ke `openEditor` memakai callback uji; Radit bisa membuka editor langsung dengan tanggal yang sama.
+
+| Pemilik | Yang diuji sendiri | Yang disimulasikan saat fitur pasangan belum tersedia |
+|---|---|---|
+| Ridwan · `ridwan` | Validasi login, pemulihan sesi, batas tanggal, warna piksel, detail, konfirmasi hapus dan profil. | Gunakan seed untuk mengisi kalender, rekam ID dan tanggal tujuan navigasi, serta periksa panggilan `remove` setelah konfirmasi. |
+| Radit · `radit` | CRUD lokal, validasi enam field, bentrok tanggal, grafik, filter, emoji dan Tentang. | Masukkan akun dan tanggal uji ke store, berikan callback pengganti navigasi dan nama tim fiktif pada widget Tentang. |
+
+**Uji integrasi FE06 + FE12.** Setelah rute terkait terhubung di `main`, jalankan `flutter run -t lib/main_mock.dart` di perangkat masing-masing. Ulangi langkah yang sama dari seed awal. Catat commit, akun, langkah, hasil aktual dan bukti di issue. Pemilik modul memperbaiki kegagalan di branch pribadinya.
+
+| Skenario | Ridwan memeriksa | Radit memeriksa |
+|---|---|---|
+| Tambah 4 Desember, lalu ubah Marah → Senang | Kalender membuka editor pada tanggal benar, piksel merah menjadi hijau, detail menampilkan enam field. | ID tetap, total 6 hari, Senang 3/6. |
+| Batalkan hapus, lalu konfirmasi | Batal mempertahankan detail; konfirmasi mengosongkan tanggal 4. | Total tetap 6 saat batal lalu kembali 5. Filter 2–5 Desember menghasilkan 3 tanpa mengubah kalender. |
+| Logout saat pemuatan tertunda, lalu masuk `demo-b` | Tombol kembali tidak membuka halaman privat, kalender kosong. | Store, draf dan filter bersih; respons akun lama diabaikan. |
+| Profil → Tentang → kembali | Nama, NPM, foto dan navigasi profil benar. | Nama pembuat cocok dengan Profil, versi dan tujuan terbaca. |
+
 ## Tahap 2 · Integrasi REST setelah demo frontend
 
 Tanpa pembagian tugas backend. Setelah demo di atas lulus, gunakan `main.dart` untuk memasang implementasi `AuthGateway` dan `JournalGateway` berbasis Dio melalui Supabase Auth dan REST. Pertahankan antarmuka, aturan validasi dan widget. Peluncur rilis tidak mengimpor `lib/mock/` dan tidak beralih ke mock ketika jaringan gagal.
@@ -124,7 +146,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE01 · Kerangka dan navigasi · Ridwan
 
-**21–22 Des** · 3 jam · 6% · Sedang · `feat/ridwan-shell`
+**21–22 Des** · 3 jam · 6% · Sedang · `ridwan`
 
 - **Prasyarat** — Fondasi
 - **Area** — `lib/main_mock.dart, lib/app/{shell,routes,theme,period_controller}.dart, pubspec.yaml, pubspec.lock, android/, .gitignore, .env.example`
@@ -139,7 +161,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE02 · Login dan sesi · Ridwan
 
-**21–26 Des** · 5 jam · 10% · Tinggi · `feat/ridwan-auth`
+**21–26 Des** · 5 jam · 10% · Tinggi · `ridwan`
 
 - **Prasyarat** — FE01
 - **Area** — `lib/features/auth/{session_controller,auth_gateway,session_storage,login_page,session_gate}.dart, lib/mock/mock_auth_gateway.dart`
@@ -154,7 +176,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE03 · Kalender bulanan dan tahunan · Ridwan
 
-**23–28 Des** · 6 jam · 12% · Tinggi · `feat/ridwan-kalender`
+**23–28 Des** · 6 jam · 12% · Tinggi · `ridwan`
 
 - **Prasyarat** — FE01, FE09b, FE10
 - **Area** — `lib/features/calendar/{calendar_page,month_grid,day_pixel,year_grid,calendar_math}.dart`
@@ -169,7 +191,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE04 · Detail dan hapus · Ridwan
 
-**26–28 Des** · 4 jam · 8% · Sedang · `feat/ridwan-detail`
+**23–26 Des** · 4 jam · 8% · Sedang · `ridwan`
 
 - **Prasyarat** — FE01, FE09b
 - **Area** — `lib/features/detail/journal_detail.dart, lib/shared/dialogs/confirm_dialog.dart`
@@ -184,7 +206,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE05 · Profil anggota · Ridwan
 
-**29–30 Des** · 2 jam · 4% · Rendah · `feat/ridwan-profil`
+**29–30 Des** · 2 jam · 4% · Rendah · `ridwan`
 
 - **Prasyarat** — FE01, FE02
 - **Area** — `lib/features/profile/{profile_page,member_card,team_data}.dart, assets/team/, pubspec.yaml`
@@ -199,7 +221,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE06 · Regresi kalender dan sesi · Ridwan
 
-**30 Des–2 Jan** · 5 jam · 10% · Sedang · `test/ridwan-uji-kalender`
+**30 Des–2 Jan** · 5 jam · 10% · Sedang · `ridwan`
 
 - **Prasyarat** — FE01–FE05, build gabungan
 - **Area** — `test/features/{auth,calendar,profile,detail}/ dan modul milik Ridwan`
@@ -214,7 +236,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE07 · Grafik, statistik dan filter · Radit
 
-**23–28 Des** · 4 jam · 8% · Sedang · `feat/radit-statistik`
+**23–28 Des** · 4 jam · 8% · Sedang · `radit`
 
 - **Prasyarat** — FE01, FE09b, FE10
 - **Area** — `lib/features/stats/{stats_page,summary,mood_bars,date_range_filter}.dart`
@@ -229,7 +251,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE08 · Editor jurnal dan emoji · Radit
 
-**23–28 Des** · 6 jam · 12% · Tinggi · `feat/radit-editor`
+**23–28 Des** · 6 jam · 12% · Tinggi · `radit`
 
 - **Prasyarat** — FE09b, FE10
 - **Area** — `lib/features/editor/{editor_page,journal_form,mood_picker,energy_picker,validators}.dart`
@@ -244,7 +266,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE09 · Kontrak dan sinkronisasi jurnal · Radit
 
-**21–28 Des** · 5 jam total · 10% · Tinggi · `feat/radit-store-contract` → `feat/radit-store-mock`
+**21–25 Des** · 5 jam total · 10% · Tinggi · `radit` · dua PR berurutan: FE09a lalu FE09b
 
 - **Prasyarat** — Fondasi, FE01 untuk integrasi
 - **Area** — `lib/contracts/{journal_entry,journal_draft,journal_gateway,mutation_result}.dart, lib/features/journal/journal_store.dart, lib/mock/{journal_seed,mock_journal_gateway}.dart`
@@ -259,7 +281,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE10 · Komponen bersama dan palet · Radit
 
-**21–23 Des** · 3 jam · 6% · Sedang · `feat/radit-widget`
+**23–25 Des** · 3 jam · 6% · Sedang · `radit`
 
 - **Prasyarat** — FE01 untuk tema
 - **Area** — `lib/shared/{mood/mood_style,mood/mood_legend,dates/month_picker,feedback/state_panel,feedback/async_button}.dart`
@@ -274,7 +296,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE11 · Tentang PixelDay · Radit
 
-**29–30 Des** · 2 jam · 4% · Rendah · `feat/radit-tentang`
+**29–30 Des** · 2 jam · 4% · Rendah · `radit`
 
 - **Prasyarat** — FE01, data dari FE05
 - **Area** — `lib/features/about/about_page.dart`
@@ -289,7 +311,7 @@ Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 
 
 ### FE12 · Regresi jurnal dan statistik · Radit
 
-**30 Des–2 Jan** · 5 jam · 10% · Sedang · `test/radit-uji-jurnal`
+**30 Des–2 Jan** · 5 jam · 10% · Sedang · `radit`
 
 - **Prasyarat** — FE07–FE11, build gabungan
 - **Area** — `test/features/{journal,stats,editor,about}/ dan modul milik Radit`
@@ -349,13 +371,16 @@ PDF J (hlm. 4–5) menyebut sembilan komponen tanpa bobot numerik. Tabel berikut
 
 **Sekali di GitHub.** Undang pasangan melalui Settings → Collaborators. Jika tersedia, lindungi `main` dengan aturan wajib PR, satu persetujuan dan larangan force push. Gunakan akun serta identitas Git masing-masing agar kontribusi keduanya terlihat. Buat issue per tiket berisi pemilik, dependensi, area berkas dan kriteria selesai.
 
-**Mulai fitur.** Contoh FE03 setelah FE09b dan FE10 masuk `main`. Pastikan perubahan lokal sebelumnya sudah diamankan. Ganti nama branch sesuai tabel.
+**Siapkan branch sekali.** Di GitHub, buat `ridwan` dan `radit` dari `main` jika belum tersedia. Nonaktifkan penghapusan otomatis branch setelah merge. Contoh berikut untuk Ridwan; Radit mengganti `ridwan` dengan `radit` dan menggunakan jalur berkas sesuai tiketnya.
+
+**Setiap mulai tugas atau setelah PR digabung.** Pastikan status lokal bersih. `git switch` otomatis membuat branch lokal dari branch bernama sama di `origin` pada penggunaan pertama.
 
 ```bash
 git status --short --branch
-git switch main
-git pull --ff-only origin main
-git switch -c feat/ridwan-kalender
+git fetch origin
+git switch ridwan
+git merge --ff-only origin/ridwan
+git merge origin/main
 ```
 
 **Sebelum membuka PR.** Setelah kerangka tersedia, jalankan dari root Flutter. Uji alur terkait di emulator atau ponsel, lalu hentikan aplikasi sebelum melanjutkan.
@@ -373,12 +398,27 @@ git add lib/features/calendar test/features/calendar
 git diff --cached
 git commit -m "feat(calendar): tampilkan kalender piksel bulanan (FE03)"
 flutter clean
-git push -u origin feat/ridwan-kalender
+git push -u origin ridwan
 ```
 
-**Review dan merge.** Buka PR ke `main`. Cantumkan ID tiket, tautan issue, screenshot, langkah uji, hasil aktual dan bagian yang belum diuji. Pasangan mencoba kasus utama. Setelah disetujui, gunakan **Create a merge commit** untuk mempertahankan riwayat commit individu. Hapus branch fitur yang sudah digabung dan mulai tiket baru dari `main` terbaru.
+**Review dan merge.** Buka PR `ridwan` → `main` atau `radit` → `main`. Cantumkan ID tiket, tautan issue, screenshot, langkah uji, hasil aktual dan bagian yang belum diuji. Pasangan mencoba kasus utama. Setelah disetujui, gunakan **Create a merge commit** agar Git mengenali commit lama pada PR berikutnya. Kedua anggota kemudian menyinkronkan branch pribadi dari `main`.
 
-**Jika `main` berubah saat PR berjalan:** dari branch fitur dengan status bersih, jalankan `git fetch origin` lalu `git merge origin/main`. Jika konflik, sepakati hasil dengan pemilik berkas, perbaiki bagian yang ditandai, lalu `git add` hanya berkas terkait dan `git merge --continue`. Jika belum yakin, gunakan `git merge --abort` selama merge masih berjalan. Ulangi pemeriksaan dan **`flutter clean` sebelum setiap push** (PDF D). Hindari format ulang seluruh proyek.
+**Jika `main` berubah saat PR berjalan:** ulangi langkah sinkronisasi di branch pribadi. Jika konflik, sepakati hasil dengan pemilik berkas, perbaiki bagian yang ditandai, lalu `git add` hanya berkas terkait dan `git merge --continue`. Jika belum yakin, gunakan `git merge --abort` selama merge masih berjalan. Ulangi pemeriksaan dan **`flutter clean` sebelum setiap push** (PDF D).
+
+**Uji gabungan sebelum merge (opsional).** Jika kedua fitur sudah di-push tetapi belum masuk `main`, gunakan branch lokal sementara dari status bersih. Contoh untuk Ridwan:
+
+```bash
+git fetch origin
+git switch -c test-integrasi origin/main --no-track
+git merge origin/ridwan
+git merge origin/radit
+flutter pub get
+flutter analyze
+flutter test
+flutter run -t lib/main_mock.dart
+```
+
+Lanjutkan hanya jika kedua merge berhasil. Jika terjadi konflik, hentikan merge dengan `git merge --abort` dan koordinasikan perbaikan. Setelah pengujian, kembali dengan `git switch ridwan`. Branch `test-integrasi` hanya untuk pengujian lokal; jangan push atau gabungkan hasilnya ke branch permanen. Untuk percobaan berikutnya gunakan nama lokal baru.
 
 **Konfigurasi.** FE01 menyiapkan `.gitignore` untuk `.env`, `config.local.json`, kredensial dan build. Sertakan `.env.example` dengan nama `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` tanpa nilai. Mock tidak memerlukan keduanya. Pada tahap REST gunakan `flutter run --dart-define-from-file=config.local.json`. Jangan commit API key, password, connection string, token, jurnal asli atau berkas kunci. Jangan pasang kunci administratif dalam aplikasi.
 
