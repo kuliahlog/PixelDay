@@ -248,7 +248,7 @@ Paling sering   Senang · 2 dari 5 hari
 
 ## Bahasa, alat dan arsitektur aplikasi
 
-**Pilihan awal tim.** Aplikasi ditulis dalam Dart. Tim menulis SQL untuk skema dan kebijakan akses. Supabase menjalankan backend terkelola, sehingga tidak diperlukan server aplikasi mandiri untuk rilis ini.
+**Tahap pengembangan.** Frontend dibangun lebih dahulu dengan [seed dan mock bersama](PEMBAGIAN-TUGAS.md). `SessionController` dan `JournalStore` memakai antarmuka `AuthGateway` dan `JournalGateway` agar layar yang sama dapat diuji tanpa jaringan. Tabel, diagram dan kontrak REST berikut menjelaskan target rilis setelah integrasi layanan Supabase.
 
 | Lapisan | Teknologi dan aplikasi kerja | Fungsi pada PixelDay |
 |---|---|---|

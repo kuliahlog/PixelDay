@@ -1,6 +1,22 @@
-# PixelDay · Panduan kerja Ridwan dan Radit
+# PixelDay · Struktur proyek, branch GitHub dan pembagian frontend
 
-**Tujuan.** PixelDay menampilkan satu cerita dan satu warna per hari. [PRD.md](PRD.md) mendefinisikan fitur F01–F09, model, antarmuka Dart, target N01–N05 dan uji U01–U12. Dokumen ini menentukan pemilik dan cara integrasi. Semua tiket adalah rencana hingga dibuktikan oleh commit dan hasil uji.
+**Rencana untuk dua anggota.** Mulai dari frontend Flutter yang bisa didemokan tanpa jaringan. Setelah alur lengkap berjalan dengan data fiktif, integrasikan REST. Pembagian FE01–FE12 hanya mencakup frontend. [PRD.md](PRD.md) menjadi acuan perilaku dan uji penerimaan akhir.
+
+## Skema branch
+
+Gunakan satu branch permanen, `main`, yang selalu bisa dijalankan setelah kerangka Flutter tersedia. Setiap orang membuka satu branch pendek per fitur dari `main` terbaru. Pasangan meninjau pull request (PR) sebelum merge. Dengan cara ini, kalender dan editor bisa dikembangkan bersamaan tanpa menunggu dua branch pribadi selesai seluruhnya.
+
+| Urutan | Ridwan | Radit | Hasil setelah PR digabung ke `main` |
+|---|---|---|---|
+| 1. Fondasi | FE01 `feat/ridwan-shell` | FE09a `feat/radit-store-contract` | Kerangka Android dan kontrak jurnal. Ridwan saja yang membuat proyek Flutter. Radit bisa menyiapkan model Dart dan seed secara paralel; gabungkan kerangka dahulu. |
+| 2. Data lokal | FE02 `feat/ridwan-auth` | FE09b `feat/radit-store-mock` | Login simulasi, dua akun dan CRUD di memori. |
+| 3. Komponen | FE04 `feat/ridwan-detail` | FE10 `feat/radit-widget` | Detail, dialog konfirmasi, legenda dan komponen bersama siap dipakai. |
+| 4. Alur inti | FE03 `feat/ridwan-kalender` | FE08 `feat/radit-editor` | Ketuk tanggal → tambah → detail → ubah → hapus. |
+| 5. Pelengkap | FE05 `feat/ridwan-profil` | FE07 `feat/radit-statistik`, lalu FE11 `feat/radit-tentang` | Profil memasok nama ke Tentang; grafik dan kalender membaca sumber yang sama. |
+| 6. Integrasi UI | FE01 lanjutan `feat/ridwan-integrasi-mock` | Tinjau alur editor dan statistik | Semua rute terhubung, demo dengan seed dapat diulang tanpa konfigurasi layanan. |
+| 7. Regresi | FE06 `test/ridwan-uji-kalender` | FE12 `test/radit-uji-jurnal` | Uji frontend lulus dengan mock. Catat terpisah kasus yang masih perlu REST. |
+
+Mulai tiket berikutnya setelah prasyaratnya masuk `main`, tanpa harus menunggu seluruh baris selesai. Ridwan memasang rute yang sudah tersedia secara bertahap di PR miliknya agar alur inti bisa didemokan sebelum langkah 6. Bila fitur perlu perubahan kontrak, gabungkan PR kecil milik pemilik kontrak lebih dahulu. Lihat [langkah GitHub](#github-dan-serah-terima) untuk contoh perintah.
 
 ## Sebelum memulai tugas
 
@@ -16,27 +32,72 @@
 
 > Saya Radit. Bantu saya mengerjakan FE09a saja. Susun kontrak JournalEntry dan JournalDraft sesuai PRD, fixture lima entri Desember serta data seri November. Tunjukkan cara Ridwan memakainya tanpa menunggu Supabase.
 
-## Batas kepemilikan berkas
+## Struktur proyek Flutter
+
+Gunakan root repo sebagai root Flutter agar `pubspec.yaml`, `lib/` dan `android/` sejajar dengan `docs/`. Ini rancangan jalur, bukan daftar berkas yang sudah tersedia.
+
+```text
+PixelDay/
+├── README.md
+├── docs/                         # PRD, panduan kerja dan tiket
+├── android/
+├── assets/team/
+├── lib/
+│   ├── main_mock.dart            # peluncur demo lokal
+│   ├── main.dart                 # peluncur rilis REST, tahap kedua
+│   ├── app/                      # tema, rute, Provider, bulan aktif
+│   ├── contracts/                # model dan antarmuka jurnal
+│   ├── mock/                     # data awal dan simulasi layanan
+│   ├── features/
+│   │   ├── auth/                 # sesi, kontrak login dan form
+│   │   ├── journal/              # JournalStore
+│   │   ├── calendar/
+│   │   ├── detail/
+│   │   ├── editor/
+│   │   ├── stats/
+│   │   ├── profile/
+│   │   └── about/
+│   └── shared/                   # mood, dates, feedback, dialogs
+├── test/                         # cerminkan jalur fitur di lib/
+├── pubspec.yaml
+├── pubspec.lock
+├── .gitignore
+└── .env.example                  # nama variabel saja
+```
+
+### Batas kepemilikan berkas
 
 | Pemilik | Area yang ditangani | Cara pasangan menggunakannya |
 |---|---|---|
-| Ridwan | `main.dart`, `app/`, `core/http/`, platform Android, pubspec dan lockfile, tema serta aset anggota. | Ajukan kebutuhan rute, dependensi atau aset lewat issue kecil. Hanya Ridwan merakit layar di app. |
-| Radit | `lib/contracts/`, `features/journal/`, `test/fixtures/` serta `supabase/migrations/` untuk pekerjaan pendukung. | Gunakan kontrak store. Dilarang membuat model jurnal atau klien akses data kedua di Kalender. |
+| Ridwan | `lib/main_mock.dart`, `lib/app/`, platform Android, pubspec dan lockfile, tema serta aset anggota. | Ajukan kebutuhan rute, dependensi atau aset lewat issue kecil. Hanya Ridwan merakit layar di app. |
+| Radit | `lib/contracts/`, `lib/features/journal/`, `lib/mock/{journal_seed,mock_journal_gateway}.dart`. | Gunakan kontrak store. Jangan membuat model jurnal atau sumber data kedua di Kalender. |
+| Ridwan | `lib/mock/mock_auth_gateway.dart` dan kontrak login di `lib/features/auth/`. | Gunakan ID akun fiktif yang disepakati dengan FE09a. |
 | Ridwan | auth, calendar, detail, profile, shared/dialogs. | Dialog konfirmasi mengembalikan Future<bool>. Bila dialog ditutup, hasil false. Gunakan callback sampai dialog siap. |
 | Radit | stats, editor, about, shared/mood, shared/dates dan shared/feedback. | Gunakan MoodStyle, MoodLegend, MonthPicker, StatePanel dan AsyncButton yang sama. Hindari menyalin palet. |
 
 **Antarmuka bersama.** Ikuti tanda tangan pada PRD. FE09a menerbitkan `JournalGateway` dengan `Future<List<JournalEntry>> listYear(int year)`, `Future<JournalEntry> create(JournalDraft draft)`, `Future<JournalEntry> update(String id, JournalDraft draft)` dan `Future<String> remove(String id)`. FE09b membungkus hasil dalam MutationResult di store. FE01 menghubungkan perubahan sesi ke clear(), memasang pemilih bulan dan callback navigasi. FE05 memasok nama tim melalui app untuk FE11.
 
-## Urutan integrasi
+## Tahap 1 · Frontend dengan seed dan mock
 
-| Gelombang | Ridwan | Radit | Bukti sebelum lanjut |
-|---|---|---|---|
-| Fondasi | FE01 kerangka, izin Android, tema dan callback. | FE09a model dan data uji. FE10 palet. | Keduanya dapat menggunakan fixture identik setelah kerangka tersedia. |
-| Akses | FE02 sesi dan FE03 kalender awal. | FE09b GET dan FE10 widget. | Masuk dan lihat piksel dari akun sebenarnya. |
-| Tulis dan baca | FE03 tahunan, FE04 detail dan hapus. | FE08 editor, FE09b mutasi, FE07 grafik. | Tambah, edit, pindahkan tanggal, hapus. Kalender dan statistik cocok. |
-| Rilis | FE05 profil, FE06 pengujian dan rute akhir. | FE11 Tentang, FE12 pengujian. | Alur gabungan di APK Android release dan jaringan berbeda. |
+**Seed** adalah data awal fiktif. **Mock** meniru respons layanan agar tombol Simpan, Ubah dan Hapus benar-benar mengubah tampilan selama demo. `main_mock.dart` memasang implementasi melalui Provider. Widget hanya memakai controller dan store, tanpa memeriksa mode aplikasi.
 
-FE09a dan FE09b berbagi lima jam FE09. Gabungkan kontrak lebih awal melalui PR kecil dengan akhiran branch `-contract`. Lanjutkan adapter pada `-rest`. Pengembangan UI dapat memakai data tiruan pada test, sedangkan rilis harus memakai REST. Jika dibutuhkan perubahan lintas area, sepakati pemilik terlebih dahulu dan gabungkan kontrak sebelum kode pemanggil.
+```text
+Login → SessionController → AuthGateway → MockAuthGateway
+Kalender, Detail, Editor, Statistik → JournalStore → JournalGateway → MockJournalGateway
+                                                                        ↑
+                                                             journal_seed.dart
+```
+
+1. Gunakan tanggal acuan **21 Desember 2026** untuk demo dan uji. Akun `demo-a` berisi lima entri Desember serta tiga entri November sesuai [contoh PRD](PRD.md#statistik-dan-filter-tanggal). Akun `demo-b` kosong. Kedua anggota memakai seed yang sama, termasuk dalam tes.
+2. Salin seed sekali saat mock dimulai, pisahkan data per akun dan gunakan ID stabil. Baca ulang dari salinan aktif setelah mutasi. Jangan memuat ulang seed setiap berpindah tab atau bulan. Satu entri per akun per tanggal lokal; bentrok ditolak tanpa menimpa cerita.
+3. Simulasikan login sukses, kredensial salah, koneksi gagal, respons lambat dan gagal muat setelah simpan. Saat logout kosongkan store, draf dan filter. Untuk uji buka ulang, simpan hanya ID sesi simulasi terpisah dari sesi rilis. Data jurnal mock kembali ke seed setelah proses dimulai ulang.
+4. **Uji bersama:** mulai dengan 5 hari dan Senang 2/5. Tambah Marah pada 4 Desember → 6 hari. Ubah menjadi Senang → 3/6 (50%). Hapus → kembali 5 hari. Filter 2–5 Desember → statistik 3 hari, kalender tetap 5. Masuk akun kedua → kosong.
+
+## Tahap 2 · Integrasi REST setelah demo frontend
+
+Tanpa pembagian tugas backend. Setelah demo di atas lulus, gunakan `main.dart` untuk memasang implementasi `AuthGateway` dan `JournalGateway` berbasis Dio melalui Supabase Auth dan REST. Pertahankan antarmuka, aturan validasi dan widget. Peluncur rilis tidak mengimpor `lib/mock/` dan tidak beralih ke mock ketika jaringan gagal.
+
+PDF B dan J menilai **CRUD API serta login, sesi dan logout**. Sebelum rilis, ulangi alur dengan akun uji nyata di Android. Pastikan data bertahan setelah aplikasi dibuka ulang, sesi pulih, mutasi diikuti refresh dan akun lain tidak dapat membaca jurnal. Uji juga jaringan terputus. Gunakan REST, tanpa SDK BaaS langsung.
 
 ## Beban frontend
 
@@ -45,32 +106,32 @@ FE09a dan FE09b berbagi lima jam FE09. Gabungkan kontrak lebih awal melalui PR k
 | ID | Anggota | Halaman/Fitur | Komponen | Detail Pekerjaan Frontend | Tingkat Kesulitan | Estimasi Waktu | Bobot Pekerjaan | Kriteria Selesai |
 |---|---|---|---|---|---|---:|---:|---|
 | FE01 | Ridwan | Kerangka dan navigasi | AppShell, PeriodController | Siapkan proyek Flutter Android khusus PixelDay, tema pastel, tiga tab dan injeksi dependensi. Jangan membuat ulang jika sudah ada. | Sedang | 3 jam | 6% | Satu titik masuk, bulan konsisten antartab, dan tombol kembali tidak membuka halaman privat setelah logout. |
-| FE02 | Ridwan | Login dan sesi | SessionController, SessionGate | Validasi email dan sandi. Uji tiga hasil login melalui respons tiruan lalu REST nyata. Tampilkan pesan dan kunci tombol saat menunggu. | Tinggi | 5 jam | 10% | Sesi dipulihkan saat buka ulang. Batal keluar aman dan data privat tidak pernah berpindah akun. |
+| FE02 | Ridwan | Login dan sesi | SessionController, SessionGate | Validasi email dan sandi. Uji tiga hasil login dengan MockAuthGateway. Tampilkan pesan dan kunci tombol saat menunggu. | Tinggi | 5 jam | 10% | Sesi simulasi dipulihkan saat buka ulang. Batal keluar aman dan data privat tidak pernah berpindah akun. |
 | FE03 | Ridwan | Kalender bulanan dan tahunan | DayPixel, MonthGrid, YearGrid | Hitung offset hari Senin, banyak hari per bulan, tahun kabisat dan hari ini dari tanggal lokal yang bisa dikontrol pada uji. | Tinggi | 6 jam | 12% | Grid dan legenda benar, hari kosong bisa diisi, piksel berubah dari store dan tidak ada tanggal fiktif yang dapat diketuk. |
 | FE04 | Ridwan | Detail dan hapus | JournalDetail, ConfirmDialog | Baca entri berdasarkan ID. Tampilkan seluruh enam nilai. Hubungkan Ubah ke editor dengan ID dan tanggal. | Sedang | 4 jam | 8% | Hapus terakhir mengosongkan kalender dan statistik. Batal atau gagal tidak menampilkan sukses palsu. |
 | FE05 | Ridwan | Profil anggota | MemberCard | Gunakan foto lokal, nama lengkap, NPM dan peran asli kedua anggota setelah diverifikasi. Hindari data pribadi rekaan di build rilis. | Rendah | 2 jam | 4% | Dua identitas lengkap dapat dibaca pada lebar 320 dp dengan teks diperbesar. |
 | FE06 | Ridwan | Regresi kalender dan sesi | Regresi sesi dan kalender | Uji hari berganti saat aplikasi kembali aktif, 29 Februari, tanggal hari ini dan pengubahan tanggal lintas tahun. | Sedang | 5 jam | 10% | Bukti hasil uji tersedia bersama PR. Regresi di luar wilayah Ridwan memiliki langkah reproduksi untuk Radit. |
 | FE07 | Radit | Grafik, statistik dan filter | MoodBars, Summary, filter | Tulis summarize dari data contoh PRD. Hitung kelima mood, total dan seluruh label yang seri tanpa membagi dengan nol. | Sedang | 4 jam | 8% | Hasil sesuai fixture, lima batang menjumlah ke total hari dan filter tidak menyembunyikan piksel di Kalender. |
 | FE08 | Radit | Editor jurnal dan emoji | MoodPicker, EnergyPicker | Gunakan satu form tambah dan edit untuk enam field. Tolak teks spasi, energi di luar 1–5 dan tanggal mendatang. | Tinggi | 6 jam | 12% | Enam field dapat diubah. Pindah tanggal mempertahankan ID. Bentrok tidak menimpa cerita atau membuang draf. |
-| FE09 | Radit | Kontrak dan sinkronisasi jurnal | JournalStore, JournalGateway | FE09a. Buat model, kontrak publik, serialisasi JSON dan fixture contoh PRD. Buka PR kontrak lebih awal agar kedua anggota bisa memakai data yang sama. | Tinggi | 5 jam | 10% | Satu sumber data memperbarui kalender, detail dan grafik. Tidak ada pencampuran akun, tahun atau duplikasi. |
+| FE09 | Radit | Kontrak dan sinkronisasi jurnal | JournalStore, JournalGateway | FE09a: model, kontrak dan seed bersama. FE09b: CRUD di memori dan simulasi kegagalan. | Tinggi | 5 jam | 10% | Satu sumber data memperbarui kalender, detail dan grafik. Tidak ada pencampuran akun, tahun atau duplikasi. |
 | FE10 | Radit | Komponen bersama dan palet | MoodStyle, MonthPicker | Tetapkan lima kode, warna, label, penanda dan emoji dalam MoodStyle. Gunakan satu urutan di seluruh tampilan. | Sedang | 3 jam | 6% | Kalender, grafik dan editor menyajikan mood dengan arti yang sama serta kondisi tunggu yang konsisten. |
 | FE11 | Radit | Tentang PixelDay | AboutPage | Tampilkan deskripsi jurnal piksel, tujuan, versi rilis dan pembuat dari parameter lapisan aplikasi. | Rendah | 2 jam | 4% | Versi dan tim cocok dengan APK serta seluruh informasi dapat dibaca. |
-| FE12 | Radit | Regresi jurnal dan statistik | Uji editor dan agregasi | Uji konflik tanggal di dua perangkat, POST timeout, GET gagal setelah sukses dan kasus jumlah hari kosong. | Sedang | 5 jam | 10% | Bukti N02, N03 dan N05 tersedia. Laporkan status aktual untuk fitur bersyarat dan risiko yang masih tersisa. |
+| FE12 | Radit | Regresi jurnal dan statistik | Uji editor dan agregasi | Simulasikan konflik tanggal, timeout, gagal muat setelah simpan dan bulan kosong. | Sedang | 5 jam | 10% | Bukti uji mock tersedia; pengujian jaringan nyata menunggu tahap 2. |
 
 ## Kartu kerja FE01–FE12
 
-Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal merangkum beberapa nama dalam folder yang sama. Pada proyek yang sudah berjalan, gunakan berkas setara dan koordinasikan perubahan jalur.
+Tanggal adalah target. Gunakan prasyarat sebagai acuan urutan merge. Pada tahap 1, uji U dan N menggunakan simulasi sebatas yang dapat dibuktikan dengan mock. Tandai hasilnya sebagai simulasi; ulangi pengujian rilis pada tahap 2.
 
 ### FE01 · Kerangka dan navigasi · Ridwan
 
 **21–22 Des** · 3 jam · 6% · Sedang · `feat/ridwan-shell`
 
 - **Prasyarat** — Fondasi
-- **Area** — `lib/main.dart, lib/app/{shell,routes,theme,period_controller}.dart, lib/core/http/, pubspec.yaml, pubspec.lock, android/app/src/main/AndroidManifest.xml, .gitignore, .env.example`
+- **Area** — `lib/main_mock.dart, lib/app/{shell,routes,theme,period_controller}.dart, pubspec.yaml, pubspec.lock, android/, .gitignore, .env.example`
 - **Uji** — U02, U09 · `flutter test test/app/shell_test.dart`
 
 - [ ] Siapkan proyek Flutter Android khusus PixelDay, tema pastel, tiga tab dan injeksi dependensi. Jangan membuat ulang jika sudah ada.
-- [ ] Pasang klien Dio, izin INTERNET utama, kontrol bulan bersama dan callback openEditor, openDetail serta openAbout. Pakai layar tiruan hanya saat uji.
+- [ ] Siapkan peluncur mock, kontrol bulan bersama dan callback openEditor, openDetail serta openAbout. Gunakan halaman sementara untuk modul yang belum masuk tanpa mengimpor berkas dari branch lain.
 - [ ] Periksa perpindahan Statistik–Kalender, pengaturan bulan, tombol kembali dan teks besar. Pasang layar akhir melalui PR integrasi kecil setelah modul tersedia.
 - [ ] Jalankan uji di atas, cek integrasi dan lampirkan bukti aktual pada PR.
 
@@ -81,11 +142,11 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 **21–26 Des** · 5 jam · 10% · Tinggi · `feat/ridwan-auth`
 
 - **Prasyarat** — FE01
-- **Area** — `lib/features/auth/{session_controller,auth_api,session_storage,login_page,session_gate}.dart`
+- **Area** — `lib/features/auth/{session_controller,auth_gateway,session_storage,login_page,session_gate}.dart, lib/mock/mock_auth_gateway.dart`
 - **Uji** — U01, U02 · `flutter test test/features/auth/session_test.dart`
 
-- [ ] Validasi email dan sandi. Uji tiga hasil login melalui respons tiruan lalu REST nyata. Tampilkan pesan dan kunci tombol saat menunggu.
-- [ ] Implementasikan restore, signIn dan signOut. Hindari refresh token paralel. Jangan mencetak kredensial, isi jurnal atau token.
+- [ ] Validasi email dan sandi. Uji tiga hasil login melalui mock. Tampilkan pesan dan kunci tombol saat menunggu.
+- [ ] Implementasikan restore, signIn dan signOut untuk sesi simulasi. Jangan mencetak kredensial, isi jurnal atau token.
 - [ ] Hubungkan konfirmasi keluar melalui callback. Bersihkan JournalStore, draf, filter dan rute. Uji pergantian akun saat request lama belum selesai.
 - [ ] Jalankan uji di atas, cek integrasi dan lampirkan bukti aktual pada PR.
 
@@ -95,7 +156,7 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 
 **23–28 Des** · 6 jam · 12% · Tinggi · `feat/ridwan-kalender`
 
-- **Prasyarat** — FE01, FE09a, FE10
+- **Prasyarat** — FE01, FE09b, FE10
 - **Area** — `lib/features/calendar/{calendar_page,month_grid,day_pixel,year_grid,calendar_math}.dart`
 - **Uji** — U03, U07 · `flutter test test/features/calendar/calendar_test.dart`
 
@@ -110,7 +171,7 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 
 **26–28 Des** · 4 jam · 8% · Sedang · `feat/ridwan-detail`
 
-- **Prasyarat** — FE01, FE09a
+- **Prasyarat** — FE01, FE09b
 - **Area** — `lib/features/detail/journal_detail.dart, lib/shared/dialogs/confirm_dialog.dart`
 - **Uji** — U05, U06 · `flutter test test/features/detail/detail_test.dart`
 
@@ -146,7 +207,7 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 
 - [ ] Uji hari berganti saat aplikasi kembali aktif, 29 Februari, tanggal hari ini dan pengubahan tanggal lintas tahun.
 - [ ] Mulai GET lambat sebelum keluar. Buka akun kedua dan cek bahwa respons lama tidak mengisi kalender baru.
-- [ ] Uji APK release di perangkat, ulangi alur masuk, tambah, ubah, hapus dan keluar. Catat hasil N01, N04 dan N05.
+- [ ] Ulangi alur masuk, tambah, ubah, hapus dan keluar pada build mock Android. Catat hasil simulasi N04 dan N05. N01 memerlukan APK release tahap 2.
 - [ ] Jalankan uji di atas, cek integrasi dan lampirkan bukti aktual pada PR.
 
 **Selesai bila** — Bukti hasil uji tersedia bersama PR. Regresi di luar wilayah Ridwan memiliki langkah reproduksi untuk Radit.
@@ -155,7 +216,7 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 
 **23–28 Des** · 4 jam · 8% · Sedang · `feat/radit-statistik`
 
-- **Prasyarat** — FE01, FE09a, FE10
+- **Prasyarat** — FE01, FE09b, FE10
 - **Area** — `lib/features/stats/{stats_page,summary,mood_bars,date_range_filter}.dart`
 - **Uji** — U08, U11 · `flutter test test/features/stats/summary_test.dart`
 
@@ -170,7 +231,7 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 
 **23–28 Des** · 6 jam · 12% · Tinggi · `feat/radit-editor`
 
-- **Prasyarat** — FE09a, FE10
+- **Prasyarat** — FE09b, FE10
 - **Area** — `lib/features/editor/{editor_page,journal_form,mood_picker,energy_picker,validators}.dart`
 - **Uji** — U04, U05, U09, U12 · `flutter test test/features/editor/editor_test.dart`
 
@@ -183,14 +244,14 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 
 ### FE09 · Kontrak dan sinkronisasi jurnal · Radit
 
-**21–28 Des** · 5 jam · 10% · Tinggi · `feat/radit-store`
+**21–28 Des** · 5 jam total · 10% · Tinggi · `feat/radit-store-contract` → `feat/radit-store-mock`
 
 - **Prasyarat** — Fondasi, FE01 untuk integrasi
-- **Area** — `lib/contracts/{journal_entry,journal_draft,journal_gateway,mutation_result}.dart, lib/features/journal/{journal_store,journal_api}.dart, test/fixtures/journal_data.dart`
+- **Area** — `lib/contracts/{journal_entry,journal_draft,journal_gateway,mutation_result}.dart, lib/features/journal/journal_store.dart, lib/mock/{journal_seed,mock_journal_gateway}.dart`
 - **Uji** — U02–U06, U08 · `flutter test test/features/journal/store_test.dart`
 
 - [ ] FE09a. Buat model, kontrak publik, serialisasi JSON dan fixture contoh PRD. Buka PR kontrak lebih awal agar kedua anggota bisa memakai data yang sama.
-- [ ] FE09b. Terima Dio dari FE01. Hubungkan GET tahun dan tiga mutasi. Jaga keunikan tanggal, ID serta respons server. Bedakan synced, savedNeedsRefresh, rejected dan unknown.
+- [ ] FE09b. Setelah FE09a masuk ke main, implementasikan JournalStore dan MockJournalGateway. Simulasikan pembacaan per tahun dan tiga mutasi. Bedakan synced, savedNeedsRefresh, rejected dan unknown.
 - [ ] Cegah respons usang dan data parsial. Periksa revisi dua tahun saat tanggal berpindah. Uji retry GET setelah POST terkonfirmasi tanpa POST ulang.
 - [ ] Jalankan uji di atas, cek integrasi dan lampirkan bukti aktual pada PR.
 
@@ -234,33 +295,32 @@ Gunakan nama berkas ini ketika menyiapkan proyek baru. Tanda kurung kurawal mera
 - **Area** — `test/features/{journal,stats,editor,about}/ dan modul milik Radit`
 - **Uji** — U02, U04–U06, U08–U12 · `flutter test test/features/journal/sync_regression_test.dart`
 
-- [ ] Uji konflik tanggal di dua perangkat, POST timeout, GET gagal setelah sukses dan kasus jumlah hari kosong.
+- [ ] Atur mock untuk menyimulasikan konflik tanggal, timeout saat simpan dan gagal muat setelah sukses. Uji bulan kosong.
 - [ ] Buktikan perpindahan entri dari Desember ke November memperbarui kedua grafik saat dikunjungi dan tidak merusak entri lain.
-- [ ] Ukur perpindahan bulan dengan 366 entri, ulangi alur editor pada keyboard aktif dan cek pemulihan jaringan bersama Ridwan.
+- [ ] Ukur perpindahan bulan dengan 366 entri, ulangi alur editor pada keyboard aktif dan cek pemulihan setelah kegagalan simulasi.
 - [ ] Jalankan uji di atas, cek integrasi dan lampirkan bukti aktual pada PR.
 
-**Selesai bila** — Bukti N02, N03 dan N05 tersedia. Laporkan status aktual untuk fitur bersyarat dan risiko yang masih tersisa.
+**Selesai bila** — Bukti simulasi N02, N03 dan N05 tersedia. Catat pengujian jaringan dan dua perangkat untuk tahap 2.
 
 ## Jadwal revisi per 21 Desember
 
 | Waktu | Sasaran untuk dua anggota | Jam frontend per orang |
 |---|---|---:|
 | 21–22 Des · Progres 1 pada 22 Des | Konfirmasi judul, tunjukkan rancangan kalender, skema dan pembagian. Bila persetujuan sudah ada, mulai fondasi. Laporkan keadaan nyata termasuk pekerjaan yang belum berjalan. | 3 |
-| 23–25 Des | Sesi, akses data, kalender awal, pemilih emoji dan form awal. | 6 |
-| 26–28 Des | CRUD penuh, tampilan setahun, grafik dan filter. Jalankan contoh uji PRD. | 7 |
-| 29 Des · Progres 2 | Demo integrasi, jelaskan satu kegagalan serta solusinya. Bekukan fitur tambahan. | 1 |
-| 30–31 Des | Profil dan Tentang, integrasi, uji APK pertama. | 4 |
-| 1–2 Jan 2027 | Uji ulang, perbaikan, video, laporan dan arsip. | 4 |
+| 23–25 Des | Login simulasi, seed, store lokal, detail dan komponen bersama. | 6 |
+| 26–28 Des | Kalender, editor, CRUD lokal, tampilan setahun, grafik dan filter. | 7 |
+| 29 Des · Progres 2 | Demo alur inti dengan mock. Tunjukkan satu kegagalan dan pemulihannya. | 1 |
+| 30–31 Des | Lengkapi Profil dan Tentang, gabungkan UI dan uji regresi mock. Setelah lulus, mulai integrasi REST. | 4 |
+| 1–2 Jan 2027 | Verifikasi REST dan APK Android, uji ulang, perbaikan, video, laporan dan arsip. | 4 |
 | 3 Jan 2027 | Target unggah 16.00 WIB, batas resmi Edlink pukul 20.00 WIB. Terlambat mengurangi nilai. | 0 |
 | 5 Jan 2027 | Demo langsung dan tanya jawab individu. | — |
 
-**Kelayakan.** 25 jam frontend + 6 jam pendukung per anggota memerlukan sekitar 2 jam 35 menit per hari bila tersedia 12 hari aktif, 22 Desember–2 Januari. Ini asumsi perencanaan. Bila persetujuan terlambat, hitung ulang kapasitas dan sederhanakan F08 lalu F07 sesuai PRD. Hindari menunda uji APK sampai tanggal pengumpulan.
+**Kapasitas.** Estimasi 25 jam frontend dan 4,5 jam pendukung per anggota belum mencakup tahap REST. Sisakan waktu untuk integrasi dan uji APK sebelum pengumpulan. Jika waktu sempit, sederhanakan F08 lalu F07 sesuai PRD.
 
 ## Tugas pendukung terpisah
 
 | Alokasi per orang | Ridwan | Radit |
 |---|---|---|
-| 1,5 jam layanan | Konfigurasi Supabase Auth, dua akun dan akses dari ponsel. | Siapkan `supabase/migrations/001_journal_entries.sql` berisi skema, keunikan dan RLS. Uji isolasi dengan akun biasa. |
 | 0,5 jam progres | Isi kontribusi sesi dan kalender. | Isi kontribusi editor dan distribusi mood. |
 | 2 jam dokumentasi | Cover, tujuan, alur, screenshot modul sendiri, README. | Teknologi, API, screenshot modul sendiri, satukan PDF. |
 | 1 jam video dan latihan | Rekam alur sesi dan kalender. | Rekam form dan grafik, susun video. |
@@ -287,22 +347,40 @@ PDF J (hlm. 4–5) menyebut sembilan komponen tanpa bobot numerik. Tabel berikut
 
 ## GitHub dan serah terima
 
-1. Gunakan repo GitHub khusus PixelDay. Awali branch dari main terbaru, satu fitur aktif per orang. Tautkan issue dan ID tiket. Jangan menyalin Contacts API atau proyek kelompok lain. Riwayat kontribusi individu harus tampak dengan identitas Git sendiri.
-2. Ridwan menyiapkan `.gitignore` untuk `.env`, `config.local.json`, kredensial dan build. Sertakan `.env.example` berisi nama SUPABASE_URL serta SUPABASE_PUBLISHABLE_KEY tanpa nilai. Dua properti JSON lokal itu dibaca dengan String.fromEnvironment. Jangan commit API key, password, connection string, token, data jurnal asli atau berkas kunci. Jangan pasang kunci administratif dalam aplikasi.
-3. Jalankan uji tiket lalu pemeriksaan gabungan berikut dari root Flutter. Dua perintah terakhir membutuhkan lingkungan nyata. Jika alat belum tersedia, laporkan pemeriksaan yang belum berjalan dan penyebabnya.
+**Sekali di GitHub.** Undang pasangan melalui Settings → Collaborators. Jika tersedia, lindungi `main` dengan aturan wajib PR, satu persetujuan dan larangan force push. Gunakan akun serta identitas Git masing-masing agar kontribusi keduanya terlihat. Buat issue per tiket berisi pemilik, dependensi, area berkas dan kriteria selesai.
+
+**Mulai fitur.** Contoh FE03 setelah FE09b dan FE10 masuk `main`. Pastikan perubahan lokal sebelumnya sudah diamankan. Ganti nama branch sesuai tabel.
 
 ```bash
-flutter --version
+git status --short --branch
+git switch main
+git pull --ff-only origin main
+git switch -c feat/ridwan-kalender
+```
+
+**Sebelum membuka PR.** Setelah kerangka tersedia, jalankan dari root Flutter. Uji alur terkait di emulator atau ponsel, lalu hentikan aplikasi sebelum melanjutkan.
+
+```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define-from-file=config.local.json
-flutter build apk --release --dart-define-from-file=config.local.json
+flutter run -t lib/main_mock.dart
 ```
 
-4. Cek diff dan staging, pisahkan commit yang dapat ditinjau dan jalankan `flutter clean` sebelum push sesuai PDF D, hlm. 3. Salin APK release ke luar build lebih dahulu bila diperlukan. Jalankan pub get lagi setelah clean untuk pengembangan berikutnya.
-5. PR menyebut ID, pemilik, area, perilaku lama/baru, ID uji, hasil aktual, bukti layar dan bagian belum diuji. Pasangan menjalankan kasus utama. Selesaikan konflik dengan pemilik file. Jangan memformat seluruh repo dalam PR fitur.
-6. **Selesai** bila kriteria tiket dan regresi terdampak lulus, perubahan telah ditinjau, tidak ada rahasia dan pemilik mampu menjelaskan alur kode. Jangan mengklaim fitur siap rilis hanya dari fixture. Uji N01–N05 pada kandidat APK akhir.
+```bash
+git status --short
+git add lib/features/calendar test/features/calendar
+git diff --cached
+git commit -m "feat(calendar): tampilkan kalender piksel bulanan (FE03)"
+flutter clean
+git push -u origin feat/ridwan-kalender
+```
+
+**Review dan merge.** Buka PR ke `main`. Cantumkan ID tiket, tautan issue, screenshot, langkah uji, hasil aktual dan bagian yang belum diuji. Pasangan mencoba kasus utama. Setelah disetujui, gunakan **Create a merge commit** untuk mempertahankan riwayat commit individu. Hapus branch fitur yang sudah digabung dan mulai tiket baru dari `main` terbaru.
+
+**Jika `main` berubah saat PR berjalan:** dari branch fitur dengan status bersih, jalankan `git fetch origin` lalu `git merge origin/main`. Jika konflik, sepakati hasil dengan pemilik berkas, perbaiki bagian yang ditandai, lalu `git add` hanya berkas terkait dan `git merge --continue`. Jika belum yakin, gunakan `git merge --abort` selama merge masih berjalan. Ulangi pemeriksaan dan **`flutter clean` sebelum setiap push** (PDF D). Hindari format ulang seluruh proyek.
+
+**Konfigurasi.** FE01 menyiapkan `.gitignore` untuk `.env`, `config.local.json`, kredensial dan build. Sertakan `.env.example` dengan nama `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` tanpa nilai. Mock tidak memerlukan keduanya. Pada tahap REST gunakan `flutter run --dart-define-from-file=config.local.json`. Jangan commit API key, password, connection string, token, jurnal asli atau berkas kunci. Jangan pasang kunci administratif dalam aplikasi.
 
 ## Dokumentasi dan pengumpulan
 

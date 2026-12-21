@@ -14,7 +14,16 @@ PixelDay adalah rancangan aplikasi jurnal suasana hati pribadi untuk Android. Pe
 
 ## Rancangan teknologi
 
-Aplikasi menggunakan Flutter dan Dart, dengan Provider untuk mengelola data antarlayar. Dio menangani permintaan HTTP ke Supabase Auth untuk autentikasi dan Supabase REST API untuk mengakses jurnal di PostgreSQL.
+Frontend menggunakan Flutter, Dart, dan Provider. Tahap pertama memakai data fiktif bersama dan simulasi login serta CRUD di memori. Setelah alur frontend teruji, aplikasi akan terhubung ke Supabase Auth dan REST API melalui Dio untuk mengakses jurnal di PostgreSQL.
+
+## Kolaborasi frontend
+
+| Anggota | Fokus | Branch pertama |
+|---|---|---|
+| Ridwan · FE01–FE06 | Kerangka Flutter, sesi, kalender, detail, hapus, profil, dan pengujian | `feat/ridwan-shell` |
+| Radit · FE07–FE12 | Kontrak dan data mock, editor, statistik, komponen bersama, Tentang, dan pengujian | `feat/radit-store-contract` |
+
+Buat branch per fitur dari `main` terbaru. Pasangan meninjau pull request sebelum merge ke `main`. Ikuti [urutan branch](docs/PEMBAGIAN-TUGAS.md#skema-branch), [struktur folder](docs/PEMBAGIAN-TUGAS.md#struktur-proyek-flutter), dan [contoh perintah Git](docs/PEMBAGIAN-TUGAS.md#github-dan-serah-terima).
 
 ## Dokumentasi proyek
 
