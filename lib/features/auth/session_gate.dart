@@ -40,11 +40,19 @@ class _SessionGateState extends State<SessionGate> {
             return const _SessionCheckingView();
           case SessionStatus.storageError:
           case SessionStatus.networkError:
+            final isLogoutCleanupError =
+                widget.controller.status == SessionStatus.storageError &&
+                widget.controller.hasPendingLogoutCleanup;
             return _SessionErrorView(
+              title: isLogoutCleanupError
+                  ? 'Gagal menghapus sesi lokal'
+                  : 'Gagal memeriksa sesi',
               message:
                   widget.controller.feedbackMessage ??
                   'Terjadi gangguan saat memeriksa sesi.',
-              onRetry: widget.controller.restore,
+              onRetry: isLogoutCleanupError
+                  ? widget.controller.signOut
+                  : widget.controller.restore,
               onReauthenticate: widget.controller.clearAndReauthenticate,
             );
           case SessionStatus.unauthenticated:
@@ -89,11 +97,13 @@ class _SessionCheckingView extends StatelessWidget {
 
 class _SessionErrorView extends StatelessWidget {
   const _SessionErrorView({
+    required this.title,
     required this.message,
     required this.onRetry,
     required this.onReauthenticate,
   });
 
+  final String title;
   final String message;
   final Future<void> Function() onRetry;
   final Future<void> Function() onReauthenticate;
@@ -117,7 +127,7 @@ class _SessionErrorView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Gagal memeriksa sesi',
+                        title,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),

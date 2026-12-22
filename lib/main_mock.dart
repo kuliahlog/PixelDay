@@ -4,7 +4,6 @@ import 'package:pixelday/app/routes.dart';
 import 'package:pixelday/app/shell.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/features/auth/auth_gateway.dart';
-import 'package:pixelday/features/auth/login_page.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
 import 'package:pixelday/features/auth/session_gate.dart';
 import 'package:pixelday/features/auth/session_storage.dart';
@@ -108,21 +107,20 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
 
     _routes = AppRoutes(
       navigation: _navigation,
-      loginBuilder: (_) => LoginPage(
-        controller: _sessionController,
-        onAuthenticated: _navigation.openShell,
-      ),
-      shellBuilder: (_) => SessionGate(
-        controller: _sessionController,
-        authenticatedBuilder: (shellContext) => AppShell(
-          openEditor: _navigation.openEditor,
-          openDetail: _navigation.openDetail,
-          openAbout: _navigation.openAbout,
-          onLogout: () => _handleLogout(shellContext),
-        ),
-      ),
+      loginBuilder: _buildRootGate,
+      shellBuilder: _buildRootGate,
     );
   }
+
+  Widget _buildRootGate(BuildContext _) => SessionGate(
+    controller: _sessionController,
+    authenticatedBuilder: (shellContext) => AppShell(
+      openEditor: _navigation.openEditor,
+      openDetail: _navigation.openDetail,
+      openAbout: _navigation.openAbout,
+      onLogout: () => _handleLogout(shellContext),
+    ),
+  );
 
   Future<void> _handleLogout(BuildContext context) async {
     final confirm = widget.confirmLogout ?? _defaultConfirmLogout;

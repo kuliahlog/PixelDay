@@ -305,5 +305,107 @@ void main() {
         expect(navigation.navigatorKey.currentState!.canPop(), isFalse);
       },
     );
+
+    testWidgets(
+      'surfaces storageError on logout clear failure and recovers on retry (PR #4)',
+      (tester) async {
+        final storage = InMemorySessionStorage(
+          initialSessionId: 'demo-a',
+          failOnClear: true,
+        );
+        final navigation = AppNavigation();
+
+        await tester.pumpWidget(
+          PixelDayMockApp(
+            navigation: navigation,
+            sessionStorage: storage,
+            confirmLogout: (_) async => true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppShell), findsOneWidget);
+
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Keluar'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppShell), findsNothing);
+        expect(find.text('Gagal menghapus sesi lokal'), findsOneWidget);
+        expect(find.text('Coba lagi'), findsOneWidget);
+        expect(find.text('Masuk ulang'), findsOneWidget);
+        expect(navigation.navigatorKey.currentState!.canPop(), isFalse);
+
+        storage.failOnClear = false;
+        await tester.tap(find.text('Coba lagi'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(LoginPage), findsOneWidget);
+        expect(await storage.readSessionId(), isNull);
+      },
+    );
+  });
+
+  group('Logout storage cleanup failure (PR #4 review)', () {
+    test('reopen stays logged out when clearSessionId fails', () async {
+      final storage = InMemorySessionStorage(
+        initialSessionId: 'demo-a',
+        failOnClear: true,
+      );
+      final controller = SessionController(
+        authGateway: MockAuthGateway(),
+        sessionStorage: storage,
+      );
+
+      await controller.restore();
+      expect(controller.isAuthenticated, isTrue);
+
+      await controller.signOut();
+      expect(controller.isAuthenticated, isFalse);
+      expect(controller.status, SessionStatus.storageError);
+      expect(controller.hasPendingLogoutCleanup, isTrue);
+      expect(controller.feedbackMessage, isNotNull);
+
+      final reopened = SessionController(
+        authGateway: MockAuthGateway(),
+        sessionStorage: storage,
+      );
+      await reopened.restore();
+
+      expect(reopened.isAuthenticated, isFalse);
+      expect(reopened.status, SessionStatus.unauthenticated);
+    });
+
+    test('double storage failure reports error until storage recovers', () async {
+      final storage = InMemorySessionStorage(
+        initialSessionId: 'demo-a',
+        failOnClear: true,
+        failOnWrite: true,
+      );
+      var clearCalls = 0;
+      final controller = SessionController(
+        authGateway: MockAuthGateway(),
+        sessionStorage: storage,
+        onClearSessionData: () => clearCalls++,
+      );
+
+      await controller.restore();
+      expect(controller.isAuthenticated, isTrue);
+
+      await controller.signOut();
+      expect(controller.isAuthenticated, isFalse);
+      expect(clearCalls, 1);
+      expect(controller.status, SessionStatus.storageError);
+      expect(controller.hasPendingLogoutCleanup, isTrue);
+
+      storage.failOnClear = false;
+      storage.failOnWrite = false;
+      await controller.signOut();
+
+      expect(controller.status, SessionStatus.unauthenticated);
+      expect(controller.hasPendingLogoutCleanup, isFalse);
+      expect(await storage.readSessionId(), isNull);
+    });
   });
 }

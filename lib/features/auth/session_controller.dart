@@ -29,6 +29,7 @@ class SessionController extends ChangeNotifier {
   AuthSession? _session;
   String? _feedbackMessage;
   bool _isBusy = false;
+  bool _pendingLogoutCleanup = false;
   int _sessionEpoch = 0;
   Future<void>? _activeRestore;
 
@@ -42,6 +43,8 @@ class SessionController extends ChangeNotifier {
       _status == SessionStatus.authenticated && _session != null;
 
   bool get isBusy => _isBusy;
+
+  bool get hasPendingLogoutCleanup => _pendingLogoutCleanup;
 
   String? get feedbackMessage => _feedbackMessage;
 
@@ -84,6 +87,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> _runRestore() async {
     final epoch = ++_sessionEpoch;
+    _pendingLogoutCleanup = false;
     _status = SessionStatus.checking;
     _feedbackMessage = null;
     notifyListeners();
@@ -203,6 +207,7 @@ class SessionController extends ChangeNotifier {
       }
 
       _session = nextSession;
+      _pendingLogoutCleanup = false;
       _status = SessionStatus.authenticated;
       _feedbackMessage = result.message;
       return true;
@@ -219,11 +224,21 @@ class SessionController extends ChangeNotifier {
     _sessionEpoch++;
     _isBusy = false;
     _session = null;
-    _status = SessionStatus.unauthenticated;
     _feedbackMessage = null;
 
     onClearSessionData?.call();
-    await _clearStorageSilently();
+    final cleared = await _clearStorageStrictly();
+    if (cleared) {
+      _pendingLogoutCleanup = false;
+      _status = SessionStatus.unauthenticated;
+      _feedbackMessage = null;
+    } else {
+      await _scrubStorageFallback();
+      _pendingLogoutCleanup = true;
+      _status = SessionStatus.storageError;
+      _feedbackMessage =
+          'Gagal menghapus sesi lokal dari perangkat. Coba lagi atau masuk ulang.';
+    }
     notifyListeners();
 
     try {
@@ -237,18 +252,46 @@ class SessionController extends ChangeNotifier {
     _sessionEpoch++;
     _isBusy = false;
     _session = null;
-    _status = SessionStatus.unauthenticated;
     _feedbackMessage = null;
     onClearSessionData?.call();
-    await _clearStorageSilently();
+
+    final cleared = await _clearStorageStrictly();
+    final scrubbed = cleared ? true : await _scrubStorageFallback();
+    if (scrubbed) {
+      _pendingLogoutCleanup = false;
+      _status = SessionStatus.unauthenticated;
+      _feedbackMessage = null;
+    } else {
+      _pendingLogoutCleanup = true;
+      _status = SessionStatus.storageError;
+      _feedbackMessage =
+          'Gagal menghapus sesi lokal dari perangkat. Coba lagi atau masuk ulang.';
+    }
     notifyListeners();
   }
 
-  Future<void> _clearStorageSilently() async {
+  Future<bool> _clearStorageStrictly() async {
     try {
       await _sessionStorage.clearSessionId();
+      return true;
     } catch (_) {
-      // Clearing best-effort; caller already reset in-memory session state.
+      return false;
+    }
+  }
+
+  Future<bool> _scrubStorageFallback() async {
+    try {
+      await _sessionStorage.writeSessionId('');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _clearStorageSilently() async {
+    final cleared = await _clearStorageStrictly();
+    if (!cleared) {
+      await _scrubStorageFallback();
     }
   }
 }

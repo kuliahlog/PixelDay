@@ -136,10 +136,11 @@
   - [x] Tulis uji gagal di `test/features/auth/session_test.dart` (U01: email cacat / sandi kosong tidak kirim request, 3 skenario respons, tombol terkunci saat menunggu; U02: pemulihan sesi simulasi, batal keluar menjaga data, setuju keluar membersihkan sesi & rute, abaikan request usang).
   - [x] Jalankan uji dan pastikan gagal.
   - [x] Implementasikan kontrak, storage (ID sesi simulasi terpisah dari sesi rilis, tanpa menyimpan sandi), controller, mock gateway, `SessionGate`, dan `LoginPage`.
-  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/features/auth/session_test.dart` → **PASS** (23/23 seluruh suite lulus bersama `smoke_test.dart` dan `shell_test.dart`).
+  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/features/auth/session_test.dart` → **PASS** (47/47 seluruh suite gabungan lulus bersama `smoke_test.dart`, `shell_test.dart`, `journal_test.dart`, `store_test.dart`, dan `mood_test.dart`).
+  - [x] Perbaiki temuan review PR #4 (`failOnClear: true`): `SessionController.signOut()` & `clearAndReauthenticate()` melakukan *scrub* defensif saat hapus gagal, menampilkan `SessionStatus.storageError` (`Gagal menghapus sesi lokal` dengan `Coba lagi` / `Masuk ulang`), serta menambahkan uji buka ulang & pemulihan.
   - [x] Verifikasi tidak ada kredensial/token/isi jurnal yang dicetak ke log (`AuthSession.toString()` hanya menampilkan `userId`).
   - [ ] Uji manual `flutter run -t lib/main_mock.dart` di emulator/ponsel Android (termasuk simpan/baca `flutter_secure_storage` di perangkat asli).
-  - [x] `flutter analyze`, `flutter clean`, commit, push, dan buka PR `ridwan` → `main`.
+  - [x] `flutter analyze`, `flutter clean`, commit, push, dan perbarui PR #4 `ridwan` → `main`.
 - **Selesai bila:** Sesi simulasi dipulihkan saat buka ulang, batal keluar aman, tombol kembali tidak membuka layar privat pasca-logout, dan data privat tidak pernah berpindah akun.
 
 ---
