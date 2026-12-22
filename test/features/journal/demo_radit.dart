@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pixelday/app/period_controller.dart';
 import 'package:pixelday/app/routes.dart';
 import 'package:pixelday/app/theme.dart';
+import 'package:pixelday/contracts/journal_draft.dart';
 import 'package:pixelday/features/about/about_page.dart';
+import 'package:pixelday/features/detail/journal_detail.dart';
 import 'package:pixelday/features/editor/editor_page.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
 import 'package:pixelday/features/stats/stats_page.dart';
@@ -15,10 +17,43 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final gateway = MockJournalDatabase().forAccount(demoA);
   final store = JournalStore(gateway);
+  final period = PeriodController(nowProvider: () => demoToday);
+  if (const bool.fromEnvironment('BENCHMARK')) {
+    await seedLeapYear(gateway);
+    await store.loadYear(2024);
+    period.selectMonth(2024, 12);
+    runApp(demoApp(store, period, gateway));
+    await WidgetsBinding.instance.endOfFrame;
+    // Ukur hingga akhir frame Flutter, di luar pemuatan data awal.
+    final samples = <int>[];
+    for (var month = 1; month <= 12; month++) {
+      final timer = Stopwatch()..start();
+      period.selectMonth(2024, month);
+      await WidgetsBinding.instance.endOfFrame;
+      samples.add(timer.elapsedMicroseconds);
+    }
+    debugPrint(
+      'N02: ${store.entries.length} hari, ${gateway.readCount} GET, µs: $samples',
+    );
+    return;
+  }
   await store.loadYear(2026);
-  runApp(
-    demoApp(store, PeriodController(nowProvider: () => demoToday), gateway),
-  );
+  runApp(demoApp(store, period, gateway));
+}
+
+Future<void> seedLeapYear(MockJournalGateway gateway) async {
+  for (var i = 0; i < 366; i++) {
+    await gateway.create(
+      JournalDraft(
+        entryDate: formatEntryDate(DateTime(2024, 1, i + 1)),
+        mood: MoodCode.values[i % MoodCode.values.length].name,
+        title: 'Uji hari ${i + 1}',
+        body: 'Uji N02',
+        activity: 'Latihan',
+        energy: 3,
+      ),
+    );
+  }
 }
 
 Widget demoApp(
@@ -64,53 +99,11 @@ Widget demoApp(
       teamNames: ['Anggota Contoh A', 'Anggota Contoh B'],
       version: '1.0.0+1',
     ),
-    // Pengganti callback Detail selama FE04 belum tersedia di main.
-    detailBuilder: (context, args) {
-      final entry = store.byId(args.id);
-      return Scaffold(
-        appBar: AppBar(title: const Text('Detail simulasi')),
-        body: entry == null
-            ? const Text('Entri tidak tersedia')
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(entry.title),
-                  Text(entry.entryDate),
-                  OutlinedButton(
-                    onPressed: () =>
-                        navigation.openEditor(entry.entryDate, id: args.id),
-                    child: const Text('Ubah'),
-                  ),
-                  FilledButton(
-                    onPressed: () async {
-                      final approved = await showDialog<bool>(
-                        context: context,
-                        builder: (dialog) => AlertDialog(
-                          title: const Text('Hapus entri uji?'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(dialog),
-                              child: const Text('Batal'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(dialog, true),
-                              child: const Text('Konfirmasi'),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (approved != true || !context.mounted) return;
-                      final result = await store.remove(args.id);
-                      if (result.id != null && context.mounted) {
-                        Navigator.pop(context);
-                      }
-                    },
-                    child: const Text('Hapus'),
-                  ),
-                ],
-              ),
-      );
-    },
+    detailBuilder: (_, args) => JournalDetail(
+      entryId: args.id,
+      store: store,
+      onEdit: navigation.openEditor,
+    ),
   );
   return MultiProvider(
     providers: [

@@ -8,6 +8,7 @@ import 'package:pixelday/contracts/journal_gateway.dart';
 import 'package:pixelday/contracts/mutation_result.dart';
 import 'package:pixelday/features/editor/journal_form.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
+import 'package:pixelday/shared/dialogs/confirm_dialog.dart';
 import 'package:pixelday/shared/feedback/state_panel.dart';
 import 'package:provider/provider.dart';
 
@@ -49,22 +50,12 @@ class _EditorPageState extends State<EditorPage> {
     if (_dirty) {
       final discard =
           await (widget.confirmDiscard?.call(context) ??
-              showDialog<bool>(
-                context: context,
-                builder: (dialog) => AlertDialog(
-                  title: const Text('Buang draf jurnal?'),
-                  content: const Text('Perubahan di formulir akan hilang.'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialog, false),
-                      child: const Text('Batal'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(dialog, true),
-                      child: const Text('Buang'),
-                    ),
-                  ],
-                ),
+              showConfirmDialog(
+                context,
+                title: 'Buang draf jurnal?',
+                message: 'Perubahan di formulir akan hilang.',
+                confirmLabel: 'Buang',
+                destructive: true,
               ));
       if (discard != true || !mounted) return;
     }

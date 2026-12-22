@@ -28,7 +28,7 @@ void main() {
 
       expect(find.text('3 hari tercatat'), findsOneWidget);
       await tap('Bertemu teman');
-      expect(find.text('2026-12-05'), findsOneWidget);
+      expect(find.text('5 Desember 2026'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(period.hasCustomRange, isTrue);
@@ -50,7 +50,13 @@ void main() {
       expect(period.hasCustomRange, isTrue);
       expect(gateway.writeCount, 1);
       await tap('Hapus');
-      await tap('Konfirmasi');
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Hapus'),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(gateway.writeCount, 2);
       expect(period.hasCustomRange, isFalse);
       expect(find.text('4 hari tercatat'), findsOneWidget);
