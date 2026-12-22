@@ -24,6 +24,12 @@ class StatsPage extends StatefulWidget {
 }
 
 class _StatsPageState extends State<StatsPage> {
+  // Jam perangkat dapat mundur saat aplikasi di latar belakang.
+  bool _futurePeriod(PeriodController period) =>
+      !period.canSelectMonth(period.activeYear, period.activeMonth) ||
+      (period.hasCustomRange &&
+          period.filterEndDate!.compareTo(period.todayIso) > 0);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -31,17 +37,17 @@ class _StatsPageState extends State<StatsPage> {
     final store = context.watch<JournalStore>();
     final period = context.watch<PeriodController>();
     if (ModalRoute.isCurrentOf(context) == false ||
-        store.year == period.activeYear) {
+        (store.year == period.activeYear && !_futurePeriod(period))) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
           ModalRoute.isCurrentOf(context) == false ||
-          store.isSaving ||
-          store.year == period.activeYear) {
+          store.isSaving) {
         return;
       }
-      store.loadYear(period.activeYear);
+      if (_futurePeriod(period)) period.goToToday();
+      if (store.year != period.activeYear) store.loadYear(period.activeYear);
     });
   }
 
@@ -49,6 +55,7 @@ class _StatsPageState extends State<StatsPage> {
   Widget build(BuildContext context) {
     final period = context.watch<PeriodController>();
     final store = context.watch<JournalStore>();
+    if (_futurePeriod(period)) return const SizedBox.shrink();
     final year = period.activeYear;
     final month = period.activeMonth;
     final first = DateTime(year, month);

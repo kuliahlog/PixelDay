@@ -46,6 +46,38 @@ void main() {
     }
   });
 
+  testWidgets('jam mundur: pulihkan filter dan bulan yang menjadi mendatang', (
+    tester,
+  ) async {
+    var today = demoToday;
+    final period = PeriodController(nowProvider: () => today)
+      ..setDateRange('2026-12-02', '2026-12-05');
+    final store = JournalStore(MockJournalDatabase().forAccount(demoA));
+    await store.loadYear(2026);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: store),
+          ChangeNotifierProvider.value(value: period),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: StatsPage(openDetail: (_) async {})),
+        ),
+      ),
+    );
+    expect(find.text('3 hari tercatat'), findsOneWidget);
+    today = DateTime(2026, 12, 4);
+    period.refreshToday();
+    await tester.pumpAndSettle();
+    expect(period.hasCustomRange, isFalse);
+    expect(find.text('3 hari tercatat'), findsOneWidget);
+    today = DateTime(2026, 11, 30);
+    period.refreshToday();
+    await tester.pumpAndSettle();
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('3 hari tercatat'), findsOneWidget);
+  });
+
   testWidgets(
     'filter UI, Reset dan navigasi bulan tidak memotong daftar store',
     (tester) async {
