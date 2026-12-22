@@ -15,15 +15,7 @@ import 'package:pixelday/mock/journal_seed.dart';
 import 'package:pixelday/mock/mock_journal_gateway.dart';
 import 'package:provider/provider.dart';
 
-import 'demo_radit.dart' show demoApp, seedLeapYear;
-
-class _TestDatabase extends MockJournalDatabase {
-  late final accountA = super.forAccount(demoA);
-
-  @override
-  MockJournalGateway forAccount(String userId) =>
-      userId == demoA ? accountA : super.forAccount(userId);
-}
+import 'demo_radit.dart' show demoApp, integratedDemo, seedLeapYear;
 
 void main() {
   late MockJournalGateway gateway;
@@ -60,13 +52,14 @@ void main() {
     tester,
   ) async {
     final storage = InMemorySessionStorage(initialSessionId: demoA);
-    final database = _TestDatabase();
+    final database = MockJournalDatabase();
     final navigation = AppNavigation();
     await tester.pumpWidget(
       PixelDayMockApp(
         navigation: navigation,
         sessionStorage: storage,
-        journalDatabase: database,
+        journalGatewayBuilder: (id) =>
+            id == demoA ? gateway : database.forAccount(id),
         journalStore: store,
         periodController: period,
       ),
@@ -76,7 +69,7 @@ void main() {
     period.setDateRange('2026-12-02', '2026-12-05');
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
-    database.accountA.delay = const Duration(seconds: 10);
+    gateway.delay = const Duration(seconds: 10);
     final pending = store.retry();
     await tap(tester, 'Keluar');
     await tester.tap(
@@ -101,6 +94,80 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
     await pending;
     expect(store.entries, isEmpty);
+  });
+
+  testWidgets('FE12: dari piksel kosong sampai grafik 50% dan hapus', (
+    tester,
+  ) async {
+    await tester.pumpWidget(integratedDemo());
+    await tester.pumpAndSettle();
+    final pixel = find.byKey(const Key('day_pixel_2026-12-04'));
+    final journals = tester.element(pixel).read<JournalStore>();
+
+    Future<void> openDay() async {
+      await tester.ensureVisible(pixel);
+      await tester.pumpAndSettle();
+      await tester.tap(pixel);
+      await tester.pumpAndSettle();
+    }
+
+    await openDay();
+    await tap(tester, 'Marah');
+    for (final (index, value) in [
+      'Jalan sore',
+      'Hujan turun saat pulang',
+      'Jalan kaki',
+    ].indexed) {
+      await tester.enterText(find.byType(TextFormField).at(index), value);
+    }
+    await tap(tester, '3');
+    await tap(tester, 'Simpan');
+    final created = journals.byDate('2026-12-04')!;
+    expect(created.mood, 'angry');
+    expect(
+      find.descendant(of: pixel, matching: find.text('M')),
+      findsOneWidget,
+    );
+    await tap(tester, 'Statistik');
+    expect(chart(tester).total, 6);
+    expect(chart(tester).counts['angry'], 1);
+    await tap(tester, 'Kalender');
+    await openDay();
+    await tap(tester, 'Ubah');
+    await tap(tester, 'Senang');
+    await tap(tester, 'Simpan');
+    expect(journals.byDate('2026-12-04')!.id, created.id);
+    expect(
+      find.descendant(of: pixel, matching: find.text('S')),
+      findsOneWidget,
+    );
+    await tap(tester, 'Statistik');
+    expect(chart(tester).percent('happy'), 50);
+    final activePeriod = tester
+        .element(find.byType(MoodBars))
+        .read<PeriodController>();
+    activePeriod.setDateRange('2026-12-04', '2026-12-04');
+    await tester.pumpAndSettle();
+    expect(chart(tester).total, 1);
+    await tap(tester, 'Kalender');
+    await openDay();
+    await tap(tester, 'Hapus');
+    await tap(tester, 'Batal');
+    expect(journals.byId(created.id), isNotNull);
+    expect(activePeriod.hasCustomRange, isTrue);
+    await tap(tester, 'Hapus');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Hapus'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(journals.byId(created.id), isNull);
+    expect(activePeriod.hasCustomRange, isFalse);
+    await tap(tester, 'Statistik');
+    expect(chart(tester).total, 5);
+    expect(chart(tester).percent('happy'), 40);
   });
 
   testWidgets('N03: GET awal gagal, retry, bulan kosong tanpa pemenang', (

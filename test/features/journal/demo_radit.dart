@@ -190,6 +190,13 @@ Widget demoApp(
       entryId: args.id,
       store: store,
       onEdit: navigation.openEditor,
+      onDeleted: session == null
+          ? null
+          : (date) {
+              final deleted = parseEntryDate(date);
+              period.selectMonth(deleted.year, deleted.month);
+              navigation.openShell();
+            },
     ),
   );
   return MultiProvider(
