@@ -182,7 +182,7 @@ void main() {
 
       await tester.tap(find.text('Lihat contoh detail'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('demo-entry-1'), findsOneWidget);
+      expect(find.text('Bertemu teman'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
