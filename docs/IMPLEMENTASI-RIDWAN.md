@@ -15,7 +15,7 @@
 | Sprint | Tahap | Tiket | Status | Estimasi | Target | Prasyarat di `main` |
 |---|---|---|---|---:|---|---|
 | **Pra-Sprint 1** | Tahap 0 | Fondasi idle `main` (Flutter Android, paket, `.gitignore`, `.env.example`, struktur `.gitkeep`) | **Selesai** | — | 22 Des | — |
-| **Sprint 1** (12 jam) | Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | Belum | 3 jam | 21–26 Des | Tahap 0 |
+| **Sprint 1** (12 jam) | Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | **Selesai (siap PR)** | 3 jam | 21–26 Des | Tahap 0 |
 | **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | Belum | 5 jam | 21–26 Des | FE01 |
 | **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | Belum | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
 | **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | Belum | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
@@ -108,12 +108,13 @@
     - `AppNavigation` / callback rute: `Future<void> openEditor(String date, {String? id})`, `Future<void> openDetail(String id)`, `Future<void> openAbout()`.
     - `AppShell`: 3 tab utama (**Kalender**, **Statistik**, **Profil**) dengan placeholder sementara (tanpa mengimpor berkas Radit).
 - **Langkah TDD:**
-  - [ ] Tulis uji gagal di `test/app/shell_test.dart` (perpindahan tab mempertahankan bulan aktif, batas bulan mendatang ditolak, `back` tidak membuka rute privat setelah reset, lebar `320/390/800 dp` dan teks `1,3×`).
-  - [ ] Jalankan uji dan pastikan gagal karena implementasi belum ada.
-  - [ ] Implementasikan `theme.dart`, `period_controller.dart`, `routes.dart`, `shell.dart`, dan `main_mock.dart`.
-  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/app/shell_test.dart` → **PASS**.
-  - [ ] Verifikasi `flutter analyze`, uji jalan `flutter run -t lib/main_mock.dart` (sekalian cek kompatibilitas OpenJDK 27 dengan Gradle).
-  - [ ] Jalankan `flutter clean`, commit di `ridwan`, push setelah diminta, dan buka PR `ridwan` → `main`.
+  - [x] Tulis uji gagal di `test/app/shell_test.dart` (perpindahan tab mempertahankan bulan aktif, batas bulan mendatang ditolak, `back` tidak membuka rute privat setelah reset, lebar `320/390/800 dp` dan teks `1,3×`).
+  - [x] Jalankan uji dan pastikan gagal karena implementasi belum ada.
+  - [x] Implementasikan `theme.dart`, `period_controller.dart`, `routes.dart`, `shell.dart`, dan `main_mock.dart`.
+  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/app/shell_test.dart` → **PASS** (13/13 seluruh suite lulus bersama `smoke_test.dart`).
+  - [x] Verifikasi `flutter analyze` (`No issues found!`).
+  - [ ] Uji manual `flutter run -t lib/main_mock.dart` di emulator/ponsel Android (sekalian cek kompatibilitas OpenJDK 27 dengan Gradle).
+  - [x] Jalankan `flutter clean`, commit di `ridwan`, dan push ke `origin/ridwan` (siap buka PR `ridwan` → `main`).
 - **Selesai bila:** Satu titik masuk mock, bulan konsisten antartab, tema pastel PRD terpasang, dan tombol kembali tidak membuka halaman privat setelah logout.
 
 ---
