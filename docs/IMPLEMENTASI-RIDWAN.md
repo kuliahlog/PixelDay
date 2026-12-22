@@ -19,9 +19,9 @@
 | **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | **Selesai (merged PR #4)** | 5 jam | 21–26 Des | FE01 |
 | **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | **Selesai (merged PR #5)** | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
 | **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | **Selesai (merged PR #6)** | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
-| **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | **Selesai (siap merge PR #7)** | 2 jam | 29–30 Des | FE01, FE02, FE04 |
+| **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | **Selesai (merged PR #7)** | 2 jam | 29–30 Des | FE01, FE02, FE04 |
 | **Sprint 3** | Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | *(termasuk FE01)* | 29–30 Des | FE01–FE05 + FE07–FE11 (Radit) |
-| **Sprint 4** (5 jam) | Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | Belum | 5 jam | 30 Des–2 Jan | Tahap 6 |
+| **Sprint 4** (5 jam) | Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | **Sebagian selesai (regresi mandiri PR #8)** | 5 jam | 30 Des–2 Jan | Tahap 6 |
 | **Pascasprint** | Tahap 8 | **Tahap 2** · REST API Go, MongoDB, `main.dart`, tugas pendukung (4,5 jam), APK release & Edlink | Belum | Di luar 25 jam FE | 31 Des–5 Jan | Tahap 7 lulus |
 
 ---
@@ -71,7 +71,7 @@
 2. **Race condition saat logout / ganti akun:** Respons `GET` lambat dari `demo-a` yang datang setelah user masuk `demo-b` tidak boleh mengisi kalender `demo-b`. Diuji di **FE02** & **FE06**.
 3. **Tombol kembali Android pasca-logout:** Menekan Back setelah keluar tidak boleh membuka ulang halaman privat atau menampilkan data sesi sebelumnya. Diuji di **FE01**, **FE02**, & **FE06**.
 4. **Tanggal tak sah & pergantian hari:** `29 Februari 2024` (sah) vs `29 Februari 2025` dan `31 April` (celah kosong), tanggal mendatang nonaktif, dan `today` diperbarui saat aplikasi *resume* lewat tengah malam. Diuji di **FE03** & **FE06**.
-5. **Kompatibilitas OpenJDK 27 dengan Gradle Android:** Mesin lokal saat ini memakai OpenJDK `27.0.1.1`. Perlu diverifikasi sejak build Android pertama di **FE01**; jika Gradle belum mendukung JDK 27, siapkan JDK 17/21 untuk build Android.
+5. **Kompatibilitas OpenJDK 27 dengan Gradle Android:** Mesin lokal memakai OpenJDK `27.0.1.1` dengan Gradle `9.5.0`. Uji `flutter build apk --debug -t lib/main_mock.dart` menunjukkan Gradle berhasil berjalan dan mengompilasi Java tanpa error versi JDK, namun build sempat gagal karena konflik berkas sementara/stale di `build/` (`bundleLibRuntimeToDirDebug`) dan `.dart_tool/hooks_runner/` saat dijalankan setelah perintah sebelumnya terputus. Perlu ulangi build bersih tanpa proses paralel sebelum rilis APK.
 
 ---
 
@@ -248,12 +248,13 @@
 - **Prasyarat:** Tahap 6 sudah masuk `main`.
 - **Berkas:** `test/features/calendar/calendar_regression_test.dart` dan tambahan uji regresi di `test/features/{auth,detail,profile}/`.
 - **Langkah:**
-  - [ ] Uji pergantian hari saat aplikasi *resume* lewat tengah malam tanpa menggeser tanggal jurnal lama.
-  - [ ] Uji `29 Februari 2024`, tanggal hari ini, dan perpindahan entri lintas tahun.
-  - [ ] Simulasikan `GET` lambat pada `demo-a` → logout → login `demo-b` → pastikan respons lama tidak masuk kalender `demo-b`.
-  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/calendar/calendar_regression_test.dart` → **PASS**.
-  - [ ] Uji responsif N05 (`320`, `390`, `800 dp`, teks `1,3×`, keyboard aktif, *reduce motion*) dan catat hasil simulasi N04 & N05 (serta bukti commit & screenshot di issue).
-  - [ ] `flutter analyze`, `flutter test`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+  - [x] Uji pergantian hari saat aplikasi *resume* lewat tengah malam tanpa menggeser tanggal jurnal lama (`WidgetsBindingObserver` di `lib/main_mock.dart`).
+  - [x] Uji `29 Februari 2024`, tanggal hari ini, dan perpindahan entri lintas tahun (`2026-12-05` → `2025-12-31`).
+  - [x] Simulasikan `GET` lambat pada `demo-a` → logout → login `demo-b` → pastikan respons lama tidak masuk kalender `demo-b`.
+  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/features/calendar/calendar_regression_test.dart` → **PASS** (79/79 seluruh suite gabungan lulus).
+  - [x] Uji responsif N05 (`320`, `390`, `800 dp`, teks `1,3×`, dan *reduce motion*) lewat widget test `calendar_regression_test.dart` → **PASS**.
+  - [ ] Uji keyboard aktif & bukti screenshot manual di emulator/ponsel Android (setelah `FE07`, `FE08`, `FE11` dari Radit masuk `main`).
+  - [x] `flutter analyze`, `flutter clean`, commit, push, dan buka PR `ridwan` → `main`.
 
 ### Uji Gabungan FE06 + FE12 (dari commit `main` yang sama)
 
