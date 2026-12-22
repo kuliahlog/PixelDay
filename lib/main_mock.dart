@@ -9,6 +9,7 @@ import 'package:pixelday/features/auth/auth_gateway.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
 import 'package:pixelday/features/auth/session_gate.dart';
 import 'package:pixelday/features/auth/session_storage.dart';
+import 'package:pixelday/features/calendar/calendar_page.dart';
 import 'package:pixelday/features/detail/journal_detail.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
 import 'package:pixelday/mock/journal_seed.dart';
@@ -173,6 +174,12 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
       openDetail: _navigation.openDetail,
       openAbout: _navigation.openAbout,
       onLogout: () => _handleLogout(shellContext),
+      calendarBuilder: (_) => CalendarPage(
+        period: _periodController,
+        store: _journalStore,
+        openEditor: _navigation.openEditor,
+        openDetail: _navigation.openDetail,
+      ),
     ),
   );
 

@@ -17,8 +17,8 @@
 | **Pra-Sprint 1** | Tahap 0 | Fondasi idle `main` (Flutter Android, paket, `.gitignore`, `.env.example`, struktur `.gitkeep`) | **Selesai** | — | 22 Des | — |
 | **Sprint 1** (12 jam) | Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | **Selesai (merged PR #3)** | 3 jam | 21–26 Des | Tahap 0 |
 | **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | **Selesai (merged PR #4)** | 5 jam | 21–26 Des | FE01 |
-| **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | **Selesai (siap merge PR #5)** | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
-| **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | Belum | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
+| **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | **Selesai (merged PR #5)** | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
+| **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | **Selesai (siap merge PR #6)** | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
 | **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
 | **Sprint 3** | Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | *(termasuk FE01)* | 29–30 Des | FE01–FE05 + FE07–FE11 (Radit) |
 | **Sprint 4** (5 jam) | Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | Belum | 5 jam | 30 Des–2 Jan | Tahap 6 |
@@ -188,11 +188,12 @@
   - Label screen reader: contoh *"21 Desember 2026, Senang, buka jurnal"*.
   - Lebar sempit (`< 7 × 48 dp` + jarak): gulir horizontal dengan label hari ikut bergerak. Lebar `>= 600 dp`: kalender dan legenda dapat berdampingan.
 - **Langkah TDD:**
-  - [ ] Tulis uji gagal di `test/features/calendar/calendar_test.dart` (U03: `1 Des 2026 = Selasa`, acuan `2026-12-21`, tanggal `22 Des` nonaktif, ketuk kosong → `openEditor`, ketuk terisi → `openDetail`; U07: `2024 = 366` hari, `2025 = 365`, tidak ada `31 April`, `29 Feb 2024` dapat dibuka, navigasi lintas tahun).
-  - [ ] Jalankan uji dan pastikan gagal.
-  - [ ] Implementasikan `calendar_math.dart`, `day_pixel.dart`, `month_grid.dart`, `year_grid.dart`, dan `calendar_page.dart`.
-  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/calendar/calendar_test.dart` → **PASS**.
-  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+  - [x] Tulis uji gagal di `test/features/calendar/calendar_test.dart` (U03: `1 Des 2026 = Selasa`, acuan `2026-12-21`, tanggal `22 Des` nonaktif, ketuk kosong → `openEditor`, ketuk terisi → `openDetail`; U07: `2024 = 366` hari, `2025 = 365`, tidak ada `31 April`, `29 Feb 2024` dapat dibuka, navigasi lintas tahun).
+  - [x] Jalankan uji dan pastikan gagal.
+  - [x] Implementasikan `calendar_math.dart`, `day_pixel.dart`, `month_grid.dart`, `year_grid.dart`, dan `calendar_page.dart`, serta sambungkan ke `lib/main_mock.dart`.
+  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/features/calendar/calendar_test.dart` → **PASS** (67/67 seluruh suite gabungan lulus).
+  - [ ] Uji manual `flutter run -t lib/main_mock.dart` di emulator/ponsel Android.
+  - [x] `flutter analyze`, `flutter clean`, commit, push, dan buka PR `ridwan` → `main`.
 - **Selesai bila:** Grid dan legenda benar, hari kosong bisa diisi, piksel berubah dari `JournalStore`, dan tidak ada tanggal fiktif yang dapat diketuk.
 
 ### Target Progres 2 · 29 Desember 2026
