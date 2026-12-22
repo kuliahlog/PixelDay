@@ -241,7 +241,7 @@ class _CalendarPlaceholder extends StatelessWidget {
                               ),
                               OutlinedButton(
                                 onPressed: () {
-                                  openDetail('demo-entry-1');
+                                  openDetail('seed-2026-12-05');
                                 },
                                 child: const Text('Lihat contoh detail'),
                               ),

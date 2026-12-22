@@ -16,8 +16,8 @@
 |---|---|---|---|---:|---|---|
 | **Pra-Sprint 1** | Tahap 0 | Fondasi idle `main` (Flutter Android, paket, `.gitignore`, `.env.example`, struktur `.gitkeep`) | **Selesai** | — | 22 Des | — |
 | **Sprint 1** (12 jam) | Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | **Selesai (merged PR #3)** | 3 jam | 21–26 Des | Tahap 0 |
-| **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | **Selesai (siap PR)** | 5 jam | 21–26 Des | FE01 |
-| **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | Belum | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
+| **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | **Selesai (merged PR #4)** | 5 jam | 21–26 Des | FE01 |
+| **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | **Selesai (siap merge PR #5)** | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
 | **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | Belum | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
 | **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
 | **Sprint 3** | Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | *(termasuk FE01)* | 29–30 Des | FE01–FE05 + FE07–FE11 (Radit) |
@@ -160,11 +160,12 @@
   - Hapus terkonfirmasi namun GET gagal (`savedNeedsRefresh`): *"Jurnal dihapus"* + opsi muat ulang GET saja.
   - `rejected` / `unknown`: pesan kesalahan tanpa sukses palsu.
 - **Langkah TDD:**
-  - [ ] Tulis uji gagal di `test/features/detail/detail_test.dart` (U05: seluruh 6 field tampil, tombol Ubah mengirim `id` & `date`; U06: batal / tutup dialog kembalikan `false` tanpa memanggil `remove`, konfirmasi memanggil `remove(id)` tepat sekali, ID hilang & error ditangani tanpa sukses palsu).
-  - [ ] Jalankan uji dan pastikan gagal.
-  - [ ] Implementasikan `confirm_dialog.dart` dan `journal_detail.dart`.
-  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/detail/detail_test.dart` → **PASS**.
-  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+  - [x] Tulis uji gagal di `test/features/detail/detail_test.dart` (U05: seluruh 6 field tampil, tombol Ubah mengirim `id` & `date`; U06: batal / tutup dialog kembalikan `false` tanpa memanggil `remove`, konfirmasi memanggil `remove(id)` tepat sekali, ID hilang & error ditangani tanpa sukses palsu).
+  - [x] Jalankan uji dan pastikan gagal.
+  - [x] Implementasikan `confirm_dialog.dart` dan `journal_detail.dart`, serta sambungkan `JournalStore` & `JournalDetail` di `lib/main_mock.dart`.
+  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/features/detail/detail_test.dart` → **PASS** (57/57 seluruh suite gabungan lulus).
+  - [ ] Uji manual `flutter run -t lib/main_mock.dart` di emulator/ponsel Android.
+  - [x] `flutter analyze`, `flutter clean`, commit, push, dan buka PR `ridwan` → `main`.
 - **Selesai bila:** Hapus terakhir mengosongkan kalender & statistik, batal atau gagal tidak menampilkan sukses palsu.
 
 ---
