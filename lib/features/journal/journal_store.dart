@@ -17,11 +17,15 @@ class JournalStore extends ChangeNotifier {
   int? _year;
   int? _verificationYear;
   bool _saving = false;
+  MutationResult? _lastMutation;
   JournalLoadState _loadState = JournalLoadState.idle;
 
   int? get year => _year;
   JournalLoadState get loadState => _loadState;
   bool get isSaving => _saving;
+
+  /// Hanya berubah saat gateway mengonfirmasi mutasi pada sesi ini.
+  MutationResult? get lastMutation => _lastMutation;
   bool get needsVerification => _verificationYear != null;
   bool get hasStaleData => _years.containsKey(_year) && _stale.contains(_year);
   List<JournalEntry> get entries => _years[_year] ?? const [];
@@ -134,7 +138,13 @@ class JournalStore extends ChangeNotifier {
       }
       final synced = await _read(target, force: true);
       if (session != _session) return signedOut;
-      return MutationResult.confirmed(confirmedId, date, synced: synced);
+      final result = MutationResult.confirmed(
+        confirmedId,
+        date,
+        synced: synced,
+      );
+      _lastMutation = result;
+      return result;
     } finally {
       if (session == _session) {
         _saving = false;
@@ -160,6 +170,7 @@ class JournalStore extends ChangeNotifier {
     _years.clear();
     _stale.clear();
     _year = null;
+    _lastMutation = null;
     _verificationYear = null;
     _loadState = JournalLoadState.idle;
     _saving = false;
