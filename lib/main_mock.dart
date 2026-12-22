@@ -12,6 +12,8 @@ import 'package:pixelday/features/auth/session_storage.dart';
 import 'package:pixelday/features/calendar/calendar_page.dart';
 import 'package:pixelday/features/detail/journal_detail.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
+import 'package:pixelday/features/profile/profile_page.dart';
+import 'package:pixelday/features/profile/team_data.dart';
 import 'package:pixelday/mock/journal_seed.dart';
 import 'package:pixelday/mock/mock_auth_gateway.dart';
 import 'package:pixelday/mock/mock_journal_gateway.dart';
@@ -130,6 +132,7 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
 
     _routes = AppRoutes(
       navigation: _navigation,
+      teamNames: teamMemberNames,
       loginBuilder: _buildRootGate,
       shellBuilder: _buildRootGate,
       detailBuilder: (_, args) => JournalDetail(
@@ -179,6 +182,12 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
         store: _journalStore,
         openEditor: _navigation.openEditor,
         openDetail: _navigation.openDetail,
+      ),
+      profileBuilder: (profileContext) => ProfilePage(
+        members: teamMembers,
+        activeAccountEmail: _sessionController.session?.email,
+        openAbout: _navigation.openAbout,
+        onLogout: () => _handleLogout(profileContext),
       ),
     ),
   );
