@@ -1,0 +1,68 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/app/period_controller.dart';
+import 'package:pixelday/app/theme.dart';
+import 'package:pixelday/features/about/about_page.dart';
+import 'package:provider/provider.dart';
+
+void main() {
+  testWidgets('Profil → Tentang → kembali pada 320 dp, teks 1,3×', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 560);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final version = File('pubspec.yaml')
+        .readAsLinesSync()
+        .firstWhere((line) => line.startsWith('version:'))
+        .split(':')
+        .last
+        .trim();
+    const names = [
+      'Anggota Contoh Pertama',
+      'Anggota Contoh Kedua dengan Nama Panjang',
+    ];
+    final period = PeriodController(nowProvider: () => DateTime(2026, 12, 21))
+      ..setDateRange('2026-12-02', '2026-12-05');
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: period,
+        child: MaterialApp(
+          theme: PixelDayTheme.light(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        AboutPage(teamNames: names, version: version),
+                  ),
+                ),
+                child: const Text('Profil'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Satu hari, satu warna'), findsOneWidget);
+    expect(find.text('Senang'), findsOneWidget);
+    expect(find.textContaining('tanggal kosong'), findsOneWidget);
+    await tester.ensureVisible(find.text(names.last));
+    await tester.pumpAndSettle();
+    expect(find.text(names.last).hitTestable(), findsOneWidget);
+    expect(find.text('Versi $version'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Profil'), findsOneWidget);
+    expect(period.filterStartDate, '2026-12-02');
+    expect(tester.takeException(), isNull);
+  });
+}
