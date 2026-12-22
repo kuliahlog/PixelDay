@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelday/app/theme.dart';
+import 'package:pixelday/features/about/about_page.dart';
 import 'package:pixelday/features/auth/login_page.dart';
 import 'package:pixelday/features/profile/member_card.dart';
 import 'package:pixelday/features/profile/profile_page.dart';
@@ -149,9 +150,12 @@ void main() {
         // Open About and verify app layer passes both team names.
         await tester.tap(find.text('Tentang PixelDay'));
         await tester.pumpAndSettle();
-        expect(find.text('Tentang PixelDay'), findsOneWidget);
-        expect(find.textContaining('Ridwan Hakim Ramadhan'), findsOneWidget);
-        expect(find.textContaining('Radit'), findsOneWidget);
+        expect(find.byType(AboutPage), findsOneWidget);
+        expect(find.text('Tentang'), findsOneWidget);
+        expect(find.text('PixelDay'), findsOneWidget);
+        expect(find.text('Versi 1.0.0+1'), findsOneWidget);
+        expect(find.text('Ridwan Hakim Ramadhan'), findsOneWidget);
+        expect(find.text('Radit'), findsOneWidget);
 
         // Back returns to Profil with session still active.
         await tester.pageBack();

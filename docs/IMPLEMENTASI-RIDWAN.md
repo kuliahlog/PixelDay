@@ -20,8 +20,8 @@
 | **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | **Selesai (merged PR #5)** | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
 | **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | **Selesai (merged PR #6)** | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
 | **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | **Selesai (merged PR #7)** | 2 jam | 29–30 Des | FE01, FE02, FE04 |
-| **Sprint 3** | Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | *(termasuk FE01)* | 29–30 Des | FE01–FE05 + FE07–FE11 (Radit) |
-| **Sprint 4** (5 jam) | Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | **Sebagian selesai (regresi mandiri PR #8)** | 5 jam | 30 Des–2 Jan | Tahap 6 |
+| **Sprint 3** | Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | **Selesai (PR #9)** | *(termasuk FE01)* | 29–30 Des | FE01–FE05 + FE07–FE11 (Radit) |
+| **Sprint 4** (5 jam) | Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | **Sebagian selesai (regresi & uji integrasi widget lulus; sisa uji perangkat fisik)** | 5 jam | 30 Des–2 Jan | Tahap 6 |
 | **Pascasprint** | Tahap 8 | **Tahap 2** · REST API Go, MongoDB, `main.dart`, tugas pendukung (4,5 jam), APK release & Edlink | Belum | Di luar 25 jam FE | 31 Des–5 Jan | Tahap 7 lulus |
 
 ---
@@ -198,9 +198,9 @@
 
 ### Target Progres 2 · 29 Desember 2026
 
-- [ ] Hubungkan rute Kalender, Editor, dan Detail yang sudah tersedia.
-- [ ] Peragakan alur pada tanggal acuan **`21 Desember 2026`** untuk akun `demo-a`: mulai dari **5 hari, Senang 2/5** → ketuk tanggal kosong **4 Desember** → tambah **Marah** (**6 hari**) → buka **Detail** → ubah menjadi **Senang** (**3/6 · 50%**) → hapus (**kembali 5 hari**).
-- [ ] Pastikan saat filter **2–5 Desember**, Statistik menampilkan **3 hari** sementara Kalender tetap **5**, dan akun `demo-b` dimulai kosong.
+- [x] Hubungkan rute Kalender, Editor, Detail, Statistik, Profil, dan Tentang yang sudah tersedia di `lib/main_mock.dart`.
+- [x] Peragakan alur otomatis via widget test (`test/app/integration_mock_test.dart`) pada tanggal acuan **`21 Desember 2026`** untuk akun `demo-a`: mulai dari **5 hari, Senang 2/5** → ketuk tanggal kosong **4 Desember** → tambah **Marah** (**6 hari**) → buka **Detail** → ubah menjadi **Senang** (**3/6 · 50%**) → hapus (**kembali 5 hari**).
+- [x] Pastikan saat filter **2–5 Desember**, Statistik menampilkan **3 hari** sementara Kalender tetap **5**, dan akun `demo-b` dimulai kosong.
 
 ---
 
@@ -230,14 +230,16 @@
 ### Tahap 6 · FE01 Lanjutan — Integrasi Akhir UI, Rute, dan Provider *(termasuk FE01)*
 
 - **Prasyarat:** FE01–FE05 (Ridwan) dan FE07–FE11 (Radit) sudah masuk `main`.
-- **Berkas:** `lib/main_mock.dart`, `lib/app/shell.dart`, `lib/app/routes.dart`, `lib/app/period_controller.dart`
+- **Berkas:** `lib/main_mock.dart`, `lib/app/shell.dart`, `test/app/integration_mock_test.dart`, `test/app/shell_test.dart`, `test/features/profile/profile_test.dart`, `test/features/calendar/calendar_regression_test.dart`
 - **Langkah:**
-  - [ ] Ganti seluruh halaman placeholder dengan layar nyata (`CalendarPage`, `StatsPage`, `ProfilePage`, `EditorPage`, `JournalDetail`, `AboutPage`).
-  - [ ] Sambungkan `SessionController.signOut()` → `JournalStore.clear()`, `PeriodController.resetRange()`, dan pembersihan seluruh rute privat.
-  - [ ] Pasok daftar anggota dari `team_data.dart` ke `AboutPage` (FE11).
-  - [ ] Jalankan seluruh 5 langkah demo PRD di `flutter run -t lib/main_mock.dart` (tambah 4 Des Marah → ubah Senang 3/6 = 50% → filter 4 Des → hapus → Profil/Tentang → logout → `demo-b` kosong).
-  - [ ] Sepakati satu commit `main` yang sama bersama Radit untuk diuji pada Sprint 4.
-  - [ ] Jalankan `flutter analyze`, `flutter test`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+  - [x] Ganti seluruh halaman placeholder dengan layar nyata (`CalendarPage`, `StatsPage`, `ProfilePage`, `EditorPage`, `JournalDetail`, `AboutPage`).
+  - [x] Sambungkan `SessionController.signOut()` → `JournalStore.clear()`, `PeriodController.resetForLogout()`, reset tab ke `AppTab.calendar`, dan pembersihan seluruh rute privat.
+  - [x] Pasok daftar anggota dari `team_data.dart` ke `AboutPage` (FE11) dengan versi `1.0.0+1`.
+  - [x] Pastikan simpan/hapus dari `EditorPage` maupun `JournalDetail` (termasuk bila dibuka dari tab Statistik) mengembalikan pengguna ke tab **Kalender** pada bulan hasil mutasi serta membersihkan filter kustom.
+  - [x] Jalankan seluruh 5 langkah demo PRD secara otomatis di `test/app/integration_mock_test.dart` via `PixelDayMockApp` (tambah 4 Des Marah → ubah Senang 3/6 = 50% → filter 2–5 Des → hapus → Profil/Tentang → logout → `demo-b` kosong).
+  - [ ] Uji manual seluruh 5 langkah demo di `flutter run -t lib/main_mock.dart` pada emulator/ponsel Android.
+  - [x] Sepakati baseline integrasi `main` bersama Radit (`7db6f82` → PR #9).
+  - [x] Jalankan `flutter analyze` (`No issues found!`), `flutter test` (**107/107 PASS**), `flutter clean`, commit, dan buka PR #9 `ridwan` → `main`.
 
 ---
 
@@ -258,13 +260,13 @@
 
 ### Uji Gabungan FE06 + FE12 (dari commit `main` yang sama)
 
-Jalankan `flutter run -t lib/main_mock.dart` di perangkat masing-masing dari seed awal. Tandai hasil sebagai **simulasi** (verifikasi jaringan nyata dilakukan pada Pascasprint):
+Jalankan `flutter run -t lib/main_mock.dart` di perangkat masing-masing dari seed awal. Tandai hasil sebagai **simulasi** (verifikasi jaringan nyata dilakukan pada Pascasprint). Keempat skenario sudah lulus secara **otomatis via widget test** (`test/app/integration_mock_test.dart`, total **107/107** test suite gabungan lulus):
 
-- [ ] **Skenario 1 — Tambah 4 Des (Marah) → ubah menjadi Senang:** Kalender membuka editor pada tanggal benar, piksel merah berubah menjadi hijau, detail menampilkan 6 field (ID tetap, total 6 hari, Senang 3/6).
-- [ ] **Skenario 2 — Batal hapus, lalu konfirmasi + filter:** Batal mempertahankan detail & total 6; konfirmasi mengosongkan tanggal 4 & total kembali 5; filter 2–5 Des menghasilkan 3 di Statistik tanpa mengubah Kalender.
-- [ ] **Skenario 3 — Logout saat pemuatan tertunda → masuk `demo-b`:** Tombol kembali tidak membuka halaman privat, kalender `demo-b` kosong, store/draf/filter bersih, dan respons akun lama diabaikan.
-- [ ] **Skenario 4 — Profil → Tentang → kembali:** Nama, NPM, foto, dan navigasi profil benar; nama pembuat di Tentang cocok dengan Profil, versi dan tujuan terbaca.
-- [ ] Catat commit, akun, langkah, hasil aktual, dan bukti di issue masing-masing.
+- [x] **Skenario 1 — Tambah 4 Des (Marah) → ubah menjadi Senang (simulasi widget test):** Kalender membuka editor pada tanggal benar, piksel merah berubah menjadi hijau, detail menampilkan 6 field (ID tetap, total 6 hari, Senang 3/6 · 50%).
+- [x] **Skenario 2 — Batal hapus, lalu konfirmasi + filter (simulasi widget test):** Batal mempertahankan detail & total 6; konfirmasi mengosongkan tanggal 4 & total kembali 5; filter 2–5 Des menghasilkan 3 di Statistik tanpa mengubah Kalender; edit/hapus dari Statistik menghapus filter dan kembali ke Kalender.
+- [x] **Skenario 3 — Logout saat pemuatan tertunda → masuk `demo-b` (simulasi widget test):** Tombol kembali tidak membuka halaman privat, kalender & statistik `demo-b` kosong, store/draf/filter bersih, dan respons akun lama diabaikan.
+- [x] **Skenario 4 — Profil → Tentang → kembali (simulasi widget test):** Nama, NPM, foto, dan navigasi profil benar; nama pembuat di Tentang cocok dengan Profil, versi `1.0.0+1` dan panduan membaca kalender terbaca.
+- [ ] Ulangi verifikasi manual di emulator/ponsel Android + catat commit, akun, langkah, hasil aktual, dan bukti screenshot di issue masing-masing.
 
 ---
 

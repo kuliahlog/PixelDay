@@ -175,7 +175,8 @@ void main() {
 
       await tester.tap(find.text('Catat hari ini'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('2026-12-21'), findsOneWidget);
+      expect(find.text('Tambah jurnal'), findsOneWidget);
+      expect(find.text('21 Desember 2026'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -191,7 +192,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tentang PixelDay'));
       await tester.pumpAndSettle();
-      expect(find.text('Tentang PixelDay'), findsOneWidget);
+      expect(find.text('Tentang'), findsOneWidget);
+      expect(find.text('PixelDay'), findsOneWidget);
+      expect(find.text('Versi 1.0.0+1'), findsOneWidget);
     });
 
     testWidgets(

@@ -8,6 +8,7 @@ import 'package:pixelday/contracts/journal_draft.dart';
 import 'package:pixelday/contracts/journal_entry.dart';
 import 'package:pixelday/contracts/journal_gateway.dart';
 import 'package:pixelday/features/auth/login_page.dart';
+import 'package:pixelday/features/editor/editor_page.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
 import 'package:pixelday/main_mock.dart';
 import 'package:pixelday/mock/journal_seed.dart';
@@ -64,7 +65,8 @@ void main() {
           warnIfMissed: false,
         );
         await tester.pumpAndSettle();
-        expect(find.text('Editor Jurnal'), findsNothing);
+        expect(find.byType(EditorPage), findsNothing);
+        expect(find.text('Tambah jurnal'), findsNothing);
         expect(
           find.descendant(
             of: find.byKey(const Key('day_pixel_2026-12-05')),
@@ -93,8 +95,9 @@ void main() {
         // 2026-12-22 is now enabled and opens editor for that exact date.
         await tester.tap(find.byKey(const Key('day_pixel_2026-12-22')));
         await tester.pumpAndSettle();
-        expect(find.text('Editor Jurnal'), findsOneWidget);
-        expect(find.textContaining('2026-12-22'), findsOneWidget);
+        expect(find.byType(EditorPage), findsOneWidget);
+        expect(find.text('Tambah jurnal'), findsOneWidget);
+        expect(find.text('22 Desember 2026'), findsOneWidget);
       },
     );
 
