@@ -4,6 +4,7 @@ import 'package:pixelday/app/period_controller.dart';
 import 'package:pixelday/app/routes.dart';
 import 'package:pixelday/app/shell.dart';
 import 'package:pixelday/app/theme.dart';
+import 'package:pixelday/features/auth/login_page.dart';
 import 'package:pixelday/main_mock.dart';
 
 void main() {
@@ -134,7 +135,10 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        PixelDayMockApp(nowProvider: () => DateTime(2026, 12, 21)),
+        PixelDayMockApp(
+          startAuthenticated: true,
+          nowProvider: () => DateTime(2026, 12, 21),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -162,7 +166,10 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        PixelDayMockApp(nowProvider: () => DateTime(2026, 12, 21)),
+        PixelDayMockApp(
+          startAuthenticated: true,
+          nowProvider: () => DateTime(2026, 12, 21),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -175,7 +182,7 @@ void main() {
 
       await tester.tap(find.text('Lihat contoh detail'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('demo-entry-1'), findsOneWidget);
+      expect(find.text('Bertemu teman'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -197,8 +204,10 @@ void main() {
 
         await tester.pumpWidget(
           PixelDayMockApp(
+            startAuthenticated: true,
             navigation: navigation,
             periodController: period,
+            confirmLogout: (_) async => true,
           ),
         );
         await tester.pumpAndSettle();
@@ -218,7 +227,7 @@ void main() {
         await tester.tap(find.text('Keluar'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Masuk (Simulasi)'), findsOneWidget);
+        expect(find.byType(LoginPage), findsOneWidget);
         expect(find.byType(AppShell), findsNothing);
         expect(period.activeMonthLabel, 'Desember 2026');
         expect(navigation.navigatorKey.currentState!.canPop(), isFalse);
@@ -226,7 +235,7 @@ void main() {
         final popped = await navigation.navigatorKey.currentState!.maybePop();
         await tester.pumpAndSettle();
         expect(popped, isFalse);
-        expect(find.text('Masuk (Simulasi)'), findsOneWidget);
+        expect(find.byType(LoginPage), findsOneWidget);
         expect(find.byType(AppShell), findsNothing);
       },
     );
@@ -248,6 +257,7 @@ void main() {
 
           await tester.pumpWidget(
             PixelDayMockApp(
+              startAuthenticated: true,
               nowProvider: () => DateTime(2026, 12, 21),
             ),
           );

@@ -3,27 +3,62 @@ import 'package:pixelday/app/period_controller.dart';
 import 'package:pixelday/app/routes.dart';
 import 'package:pixelday/app/shell.dart';
 import 'package:pixelday/app/theme.dart';
+import 'package:pixelday/contracts/journal_draft.dart';
+import 'package:pixelday/contracts/journal_gateway.dart';
+import 'package:pixelday/features/auth/auth_gateway.dart';
+import 'package:pixelday/features/auth/session_controller.dart';
+import 'package:pixelday/features/auth/session_gate.dart';
+import 'package:pixelday/features/auth/session_storage.dart';
+import 'package:pixelday/features/detail/journal_detail.dart';
+import 'package:pixelday/features/journal/journal_store.dart';
+import 'package:pixelday/mock/journal_seed.dart';
+import 'package:pixelday/mock/mock_auth_gateway.dart';
+import 'package:pixelday/mock/mock_journal_gateway.dart';
+import 'package:pixelday/shared/dialogs/confirm_dialog.dart';
 import 'package:provider/provider.dart';
 
 void main() {
   runApp(const PixelDayMockApp());
 }
 
+Future<bool> _defaultConfirmLogout(BuildContext context) {
+  return showConfirmDialog(
+    context,
+    title: 'Keluar dari PixelDay?',
+    message: 'Sesi aktif dan data sementara di layar akan dibersihkan.',
+    confirmLabel: 'Keluar',
+    cancelLabel: 'Batal',
+    destructive: true,
+  );
+}
+
 class PixelDayMockApp extends StatefulWidget {
   const PixelDayMockApp({
     super.key,
     this.nowProvider,
-    this.startAuthenticated = true,
+    this.startAuthenticated = false,
     this.navigation,
     this.periodController,
+    this.authGateway,
+    this.sessionStorage,
+    this.sessionController,
+    this.journalDatabase,
+    this.journalStore,
+    this.confirmLogout,
   });
 
-  static DateTime defaultReferenceDate() => DateTime(2026, 12, 21);
+  static DateTime defaultReferenceDate() => demoToday;
 
   final DateTime Function()? nowProvider;
   final bool startAuthenticated;
   final AppNavigation? navigation;
   final PeriodController? periodController;
+  final AuthGateway? authGateway;
+  final SessionStorage? sessionStorage;
+  final SessionController? sessionController;
+  final MockJournalDatabase? journalDatabase;
+  final JournalStore? journalStore;
+  final Future<bool> Function(BuildContext context)? confirmLogout;
 
   @override
   State<PixelDayMockApp> createState() => _PixelDayMockAppState();
@@ -33,7 +68,14 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
   late final AppNavigation _navigation;
   late final PeriodController _periodController;
   late final bool _ownsPeriodController;
+  late final MockJournalDatabase _journalDatabase;
+  late final JournalStore _journalStore;
+  late final bool _ownsJournalStore;
+  late final SessionController _sessionController;
+  late final bool _ownsSessionController;
   late final AppRoutes _routes;
+  String? _boundUserId;
+  int _boundSessionEpoch = -1;
 
   @override
   void initState() {
@@ -49,21 +91,110 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
       );
       _ownsPeriodController = true;
     }
+
+    _journalDatabase =
+        widget.journalDatabase ??
+        MockJournalDatabase(today: () => _periodController.today);
+
+    if (widget.journalStore != null) {
+      _journalStore = widget.journalStore!;
+      _ownsJournalStore = false;
+    } else {
+      _journalStore = JournalStore(_journalDatabase.forAccount(demoA))..clear();
+      _ownsJournalStore = true;
+    }
+
+    if (widget.sessionController != null) {
+      _sessionController = widget.sessionController!;
+      _ownsSessionController = false;
+    } else {
+      final storage =
+          widget.sessionStorage ??
+          (widget.startAuthenticated
+              ? InMemorySessionStorage(initialSessionId: demoA)
+              : SecureMockSessionStorage());
+      _sessionController = SessionController(
+        authGateway: widget.authGateway ?? MockAuthGateway(),
+        sessionStorage: storage,
+        onClearSessionData: () {
+          _journalStore.clear();
+          _periodController.resetForLogout();
+        },
+      );
+      _ownsSessionController = true;
+    }
+
+    _sessionController.addListener(_syncJournalWithSession);
+    _syncJournalWithSession();
+
     _routes = AppRoutes(
       navigation: _navigation,
-      shellBuilder: (_) => AppShell(
-        openEditor: _navigation.openEditor,
-        openDetail: _navigation.openDetail,
-        openAbout: _navigation.openAbout,
-        onLogout: () => _navigation.resetToLogin(
-          onClearData: _periodController.resetForLogout,
-        ),
+      loginBuilder: _buildRootGate,
+      shellBuilder: _buildRootGate,
+      detailBuilder: (_, args) => JournalDetail(
+        entryId: args.id,
+        store: _journalStore,
+        onEdit: _navigation.openEditor,
+        onDeleted: (deletedDate) {
+          final parsed = parseEntryDate(deletedDate);
+          _periodController.selectMonth(parsed.year, parsed.month);
+          _navigation.navigatorKey.currentState?.maybePop();
+        },
       ),
     );
   }
 
+  void _syncJournalWithSession() {
+    if (!_sessionController.isAuthenticated) {
+      _boundUserId = null;
+      _boundSessionEpoch = -1;
+      return;
+    }
+    final userId = _sessionController.currentUserId;
+    final epoch = _sessionController.sessionEpoch;
+    if (userId == null ||
+        (userId == _boundUserId && epoch == _boundSessionEpoch)) {
+      return;
+    }
+    _boundUserId = userId;
+    _boundSessionEpoch = epoch;
+    try {
+      _journalStore.startSession(_journalDatabase.forAccount(userId));
+      _journalStore.loadYear(_periodController.activeYear);
+    } on JournalRejection {
+      _journalStore.clear();
+    }
+  }
+
+  Widget _buildRootGate(BuildContext _) => SessionGate(
+    controller: _sessionController,
+    authenticatedBuilder: (shellContext) => AppShell(
+      openEditor: _navigation.openEditor,
+      openDetail: _navigation.openDetail,
+      openAbout: _navigation.openAbout,
+      onLogout: () => _handleLogout(shellContext),
+    ),
+  );
+
+  Future<void> _handleLogout(BuildContext context) async {
+    final confirm = widget.confirmLogout ?? _defaultConfirmLogout;
+    final approved = await confirm(context);
+    if (!approved || !mounted) {
+      return;
+    }
+    await _sessionController.signOut();
+    await _navigation.resetToLogin();
+  }
+
   @override
   void dispose() {
+    _sessionController.removeListener(_syncJournalWithSession);
+    if (_ownsSessionController) {
+      _sessionController.dispose();
+    }
+    if (_ownsJournalStore) {
+      _journalStore.dispose();
+    }
     if (_ownsPeriodController) {
       _periodController.dispose();
     }
@@ -77,15 +208,19 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
         ChangeNotifierProvider<PeriodController>.value(
           value: _periodController,
         ),
+        ChangeNotifierProvider<JournalStore>.value(
+          value: _journalStore,
+        ),
+        ChangeNotifierProvider<SessionController>.value(
+          value: _sessionController,
+        ),
       ],
       child: MaterialApp(
         title: 'PixelDay',
         debugShowCheckedModeBanner: false,
         theme: PixelDayTheme.light(),
         navigatorKey: _navigation.navigatorKey,
-        initialRoute: widget.startAuthenticated
-            ? AppRouteNames.shell
-            : AppRouteNames.login,
+        initialRoute: AppRouteNames.shell,
         onGenerateRoute: _routes.onGenerateRoute,
       ),
     );
