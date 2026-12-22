@@ -1,0 +1,245 @@
+openapi: 3.1.0
+info:
+  title: PixelDay · rancangan REST
+  version: 0.1.0
+  description: |
+    Rancangan dari PRD untuk diskusi tim. Ganti host contoh dengan API_BASE_URL
+    HTTPS saat layanan tersedia. Nilai di antara tanda < dan > disamarkan.
+servers:
+  - url: https://api.example.invalid/api/v1
+security:
+  - bearer: []
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      summary: Masuk dengan email yang sudah di-trim dan sandi asli
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, format: password, minLength: 1, writeOnly: true}
+            example: {email: demo@example.invalid, password: '<disamarkan>'}
+      responses:
+        '200': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /auth/refresh:
+    post:
+      operationId: refresh
+      summary: Tukar refresh token dan ganti pasangan token tersimpan
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refresh_token]
+              properties:
+                refresh_token: {type: string, minLength: 1}
+            example: {refresh_token: '<refresh>'}
+      responses:
+        '200': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Cabut sesi aktif
+      responses:
+        '204': {description: Sesi dicabut tanpa badan respons}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /journal-entries:
+    get:
+      operationId: listYear
+      summary: Daftar jurnal akun aktif menurut tanggal menaik
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 9999}
+          example: 2026
+      responses:
+        '200':
+          description: Satu entri per hari paling banyak, [] bila tahun kosong.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 366
+                items: {$ref: '#/components/schemas/Entry'}
+              example: []
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createEntry
+      summary: Tambah entri dengan pemilik dari sesi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Draft'}
+            example:
+              entry_date: '2026-12-04'
+              mood: angry
+              title: Jalan sore
+              body: Hujan turun saat pulang
+              activity: Jalan kaki
+              energy: 3
+      responses:
+        '201': {$ref: '#/components/responses/Entry'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /journal-entries/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+        example: '676000000000000000000004'
+    patch:
+      operationId: updateEntry
+      summary: Ubah satu atau lebih field tanpa mengganti ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Changes'}
+            example: {mood: happy}
+      responses:
+        '200':
+          description: Entri yang sama setelah diedit
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Entry'}
+              example:
+                id: '676000000000000000000004'
+                entry_date: '2026-12-04'
+                mood: happy
+                title: Jalan sore
+                body: Hujan turun saat pulang
+                activity: Jalan kaki
+                energy: 3
+                created_at: '2026-12-04T09:00:00Z'
+                updated_at: '2026-12-04T10:00:00Z'
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      operationId: deleteEntry
+      summary: Hapus entri milik akun aktif setelah konfirmasi
+      responses:
+        '200':
+          description: ID entri terhapus
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: {$ref: '#/components/schemas/Id'}
+              example: {id: '676000000000000000000004'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Missing'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}
+  schemas:
+    Id: {type: string, pattern: '^[a-f0-9]{24}$'}
+    Fields:
+      type: object
+      description: |
+        Tanggal kalender lokal tanpa konversi zona. Antarmuka membatasi hingga
+        hari ini. Trim judul, cerita dan aktivitas sebelum memeriksa panjangnya.
+      properties:
+        entry_date: {type: string, format: date}
+        mood: {type: string, enum: [happy, normal, sad, angry, tired]}
+        title: {type: string, minLength: 1, maxLength: 80, pattern: '^[^\r\n]*\S[^\r\n]*$'}
+        body: {type: string, minLength: 1, maxLength: 2000, pattern: '\S'}
+        activity: {type: string, minLength: 1, maxLength: 100, pattern: '\S'}
+        energy: {type: integer, minimum: 1, maximum: 5}
+    Changes:
+      $ref: '#/components/schemas/Fields'
+      minProperties: 1
+      unevaluatedProperties: false
+    Draft:
+      $ref: '#/components/schemas/Changes'
+      required: [entry_date, mood, title, body, activity, energy]
+    Entry:
+      $ref: '#/components/schemas/Fields'
+      required: [entry_date, mood, title, body, activity, energy, id, created_at, updated_at]
+      unevaluatedProperties: false
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    Error:
+      type: object
+      description: Usulan bentuk galat. Kode final perlu disepakati dengan tim Go.
+      required: [code]
+      properties:
+        code: {type: string, minLength: 1}
+  responses:
+    Session:
+      description: Pasangan token dan waktu kedaluwarsa akses
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [access_token, refresh_token, expires_at]
+            properties:
+              access_token: {type: string, minLength: 1}
+              refresh_token: {type: string, minLength: 1}
+              expires_at: {type: string, format: date-time}
+          example: {access_token: '<akses>', refresh_token: '<baru>', expires_at: '2026-12-04T11:00:00Z'}
+    Entry:
+      description: Entri baru dengan ID dan waktu dari server
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Entry'}
+          example:
+            id: '676000000000000000000004'
+            entry_date: '2026-12-04'
+            mood: angry
+            title: Jalan sore
+            body: Hujan turun saat pulang
+            activity: Jalan kaki
+            energy: 3
+            created_at: '2026-12-04T09:00:00Z'
+            updated_at: '2026-12-04T09:00:00Z'
+    Invalid:
+      description: Input tidak sah
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: invalid_input}
+    Unauthorized:
+      description: Kredensial atau sesi ditolak
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: unauthorized}
+    Missing:
+      description: Entri tidak ada atau bukan milik akun aktif
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: not_found}
+    Conflict:
+      description: Tanggal sudah dipakai entri lain pada akun yang sama
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: date_conflict}
