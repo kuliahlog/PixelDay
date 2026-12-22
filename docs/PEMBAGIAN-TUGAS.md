@@ -34,7 +34,7 @@ Mulai tiket berikutnya setelah prasyaratnya masuk `main`, tanpa harus menunggu s
 
 > Saya Ridwan. Baca AGENTS.md, PRD.md dan PEMBAGIAN-TUGAS.md. Bantu saya mengerjakan FE03 memakai fixture FE09a. Uji 29 Februari 2024, tanggal mendatang dan pemetaan warna. Jelaskan alur dari ketukan tanggal sampai halaman tujuan.
 
-> Saya Radit. Bantu saya mengerjakan FE09a saja. Susun kontrak JournalEntry dan JournalDraft sesuai PRD, fixture lima entri Desember serta data seri November. Tunjukkan cara Ridwan memakainya tanpa menunggu Supabase.
+> Saya Radit. Bantu saya mengerjakan FE09a saja. Susun kontrak JournalEntry dan JournalDraft sesuai PRD, fixture lima entri Desember serta data seri November. Tunjukkan cara Ridwan memakainya tanpa menunggu backend Go.
 
 ## Struktur proyek Flutter
 
@@ -117,9 +117,9 @@ Kalender, Detail, Editor, Statistik → JournalStore → JournalGateway → Mock
 
 ## Tahap 2 · Integrasi REST setelah demo frontend
 
-Tanpa pembagian tugas backend. Setelah demo di atas lulus, gunakan `main.dart` untuk memasang implementasi `AuthGateway` dan `JournalGateway` berbasis Dio melalui Supabase Auth dan REST. Pertahankan antarmuka, aturan validasi dan widget. Peluncur rilis tidak mengimpor `lib/mock/` dan tidak beralih ke mock ketika jaringan gagal.
+Pembagian tiket FE01–FE12 hanya untuk frontend. Setelah demo di atas lulus, siapkan backend Go untuk autentikasi, sesi dan CRUD jurnal dengan MongoDB. Gunakan `main.dart` untuk memasang implementasi `AuthGateway` dan `JournalGateway` berbasis Dio sesuai [kontrak REST](PRD.md#kontrak-rest-dan-sesi). Pertahankan antarmuka, aturan validasi dan widget. Peluncur rilis tidak mengimpor `lib/mock/` dan tidak beralih ke mock ketika jaringan gagal.
 
-PDF B dan J menilai **CRUD API serta login, sesi dan logout**. Sebelum rilis, ulangi alur dengan akun uji nyata di Android. Pastikan data bertahan setelah aplikasi dibuka ulang, sesi pulih, mutasi diikuti refresh dan akun lain tidak dapat membaca jurnal. Uji juga jaringan terputus. Gunakan REST, tanpa SDK BaaS langsung.
+PDF B dan J menilai **CRUD API serta login, sesi dan logout**. Sebelum rilis, ulangi alur dengan akun uji nyata di Android. Pastikan data bertahan setelah aplikasi dibuka ulang, sesi pulih, mutasi diikuti refresh dan akun lain tidak dapat membaca, mengubah, atau menghapus jurnal. Uji juga jaringan terputus.
 
 ## Beban frontend
 
@@ -420,7 +420,7 @@ flutter run -t lib/main_mock.dart
 
 Lanjutkan hanya jika kedua merge berhasil. Jika terjadi konflik, hentikan merge dengan `git merge --abort` dan koordinasikan perbaikan. Setelah pengujian, kembali dengan `git switch ridwan`. Branch `test-integrasi` hanya untuk pengujian lokal; jangan push atau gabungkan hasilnya ke branch permanen. Untuk percobaan berikutnya gunakan nama lokal baru.
 
-**Konfigurasi.** FE01 menyiapkan `.gitignore` untuk `.env`, `config.local.json`, kredensial dan build. Sertakan `.env.example` dengan nama `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` tanpa nilai. Mock tidak memerlukan keduanya. Pada tahap REST gunakan `flutter run --dart-define-from-file=config.local.json`. Jangan commit API key, password, connection string, token, jurnal asli atau berkas kunci. Jangan pasang kunci administratif dalam aplikasi.
+**Konfigurasi.** FE01 menyiapkan `.gitignore` untuk `.env`, `config.local.json`, kredensial dan build. `.env.example` mencantumkan `API_BASE_URL` tanpa nilai. Pada tahap REST, isi `API_BASE_URL` di `config.local.json`, lalu jalankan `flutter run --dart-define-from-file=config.local.json`. Mock tidak memerlukan URL. Simpan URI MongoDB dan rahasia autentikasi hanya di konfigurasi privat backend Go.
 
 ## Dokumentasi dan pengumpulan
 
@@ -452,7 +452,7 @@ Lanjutkan hanya jika kedua merge berhasil. Jika terjadi konflik, hentikan merge 
 |---|---|
 | Satu ZIP atau RAR | Gunakan pola dua anggota di bawah. Nama tanpa spasi, NPM dan nama setiap orang berurutan. |
 | Folder proyek Flutter | Jalankan flutter clean sebelum kompresi. Jangan ikutkan build, .env, config.local.json atau rahasia. Sertakan .env.example kosong dan petunjuk konfigurasi. |
-| Folder proyek backend | Wajib bila backend dibuat sendiri, tanpa .env. Pastikan layanan sudah di-deploy dan dapat diuji. Untuk BaaS terkelola, jelaskan konfigurasi yang digunakan. |
+| Folder proyek backend | Sertakan sumber backend Go tanpa `.env` atau kredensial MongoDB. Pastikan REST API sudah di-deploy dan dapat diuji. |
 | README.md | Nama dan NPM keduanya, deskripsi aplikasi, cara menjalankan, URL API, akun demo login serta tautan video. |
 | APK dan laporan | Sertakan APK release yang telah diuji dan dokumentasi PDF sesuai template. |
 | Video terpisah | Maksimal tujuh menit. Unggah ke YouTube atau Google Drive yang bisa diakses dosen. Cantumkan tautan di README dan dokumentasi. File video tidak masuk arsip. |

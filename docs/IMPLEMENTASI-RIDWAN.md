@@ -2,7 +2,7 @@
 
 - **Proyek:** PixelDay — A Year in Pixels (nama paket Dart: `pixelday`, org Android: `id.ac.ulbi`)
 - **Anggota & Branch:** Ridwan · branch pribadi `ridwan`
-- **Cakupan Tiket:** `FE01`–`FE06` (25 jam / 50% porsi frontend) + koordinasi Tahap 2 (REST Supabase & APK release)
+- **Cakupan Tiket:** `FE01`–`FE06` (25 jam / 50% porsi frontend) + koordinasi Tahap 2 (REST API Go, MongoDB & APK release)
 - **Acuan Utama:** [PRD.md](PRD.md) · [PEMBAGIAN-TUGAS.md](PEMBAGIAN-TUGAS.md) · [AGENTS.md](AGENTS.md) · [Syarat Tugas Besar - 2026.pdf](Syarat%20Tugas%20Besar%20-%202026.pdf)
 - **Tanggal Dibuat:** 22 Desember 2026
 
@@ -22,7 +22,7 @@
 | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
 | Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | — | 30 Des | FE01–FE05 + FE07–FE11 (Radit) |
 | Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | Belum | 5 jam | 30 Des–2 Jan | Tahap 6 |
-| Tahap 8 | **Tahap 2 (Pasca-Mock)** · REST Supabase/Dio, `main.dart`, APK release & paket Edlink | Belum | Koordinasi berdua | 31 Des–3 Jan | Tahap 7 lulus |
+| Tahap 8 | **Tahap 2 (Pasca-Mock)** · REST API Go, MongoDB, `main.dart`, APK release & paket Edlink | Belum | Koordinasi berdua | 31 Des–3 Jan | Tahap 7 lulus |
 
 ---
 
@@ -51,7 +51,7 @@
    flutter --no-version-check --suppress-analytics clean
    ```
 5. Jangan pernah melakukan commit `.env`, `config.local.json`, kredensial, sandi, token, isi jurnal pribadi, atau folder `build/`.
-6. Jangan memakai SDK BaaS langsung (`supabase_flutter`, `firebase_*`). Gunakan `dio` untuk REST pada Tahap 2.
+6. Gunakan `dio` untuk mengakses REST API Go pada Tahap 2. Driver dan kredensial MongoDB hanya ada di backend.
 7. Jangan mengimpor `lib/mock/` dari `lib/main.dart`.
 
 ### Standar Desain & Data Acuan PRD
@@ -83,7 +83,7 @@
 - [x] Tambah dependensi `provider`, `dio`, dan `flutter_secure_storage` (tanpa SDK BaaS langsung).
 - [x] Tambahkan `<uses-permission android:name="android.permission.INTERNET" />` di `android/app/src/main/AndroidManifest.xml`.
 - [x] Perbarui `.gitignore` untuk `.env`, `.env.*` (`!.env.example`), `config.local.json`, `*.jks`, `*.keystore`, `key.properties` dan pastikan `pubspec.lock` tetap dilacak Git.
-- [x] Buat `.env.example` dengan kunci kosong `SUPABASE_URL=` dan `SUPABASE_PUBLISHABLE_KEY=`.
+- [x] Buat `.env.example` untuk konfigurasi klien. Nama variabel saat ini: `API_BASE_URL`.
 - [x] Siapkan `lib/main.dart` minimal (idle, tanpa impor `lib/mock/`), ganti `test/widget_test.dart` menjadi `test/smoke_test.dart`.
 - [x] Buat struktur folder sesuai `PEMBAGIAN-TUGAS.md` memakai `.gitkeep` (tanpa `.dart` di wilayah Radit).
 - [x] Verifikasi `flutter analyze`, `flutter test`, dan jalankan `flutter clean` sebelum commit.
@@ -234,12 +234,12 @@
 
 ---
 
-### Tahap 8 · Tahap 2 (Pasca-Mock) — REST Supabase/Dio, APK Release & Edlink
+### Tahap 8 · Tahap 2 (Pasca-Mock) — REST API Go, MongoDB, APK Release & Edlink
 
 - **Prasyarat:** Uji integrasi mock FE06 + FE12 lulus. Pembagian tugas Tahap 2 disepakati bersama Radit.
 - **Checklist:**
-  - [ ] Siapkan tabel `public.journal_entries` + RLS (`auth.uid() = user_id`) + 2 akun uji fiktif di Supabase.
-  - [ ] Implementasikan `AuthGateway` & `JournalGateway` berbasis **Dio** (timeout koneksi/terima 15 detik, `apikey`, `Authorization: Bearer`, `Prefer: return=representation`).
+  - [ ] Siapkan koleksi MongoDB, indeks unik `(user_id, entry_date)`, dan dua akun uji fiktif. Pastikan backend Go memeriksa pemilik entri berdasarkan sesi.
+  - [ ] Implementasikan `AuthGateway` & `JournalGateway` berbasis **Dio** sesuai [kontrak REST](PRD.md#kontrak-rest-dan-sesi), dengan `API_BASE_URL`, timeout koneksi/terima 15 detik, dan `Authorization: Bearer` untuk rute yang memerlukan sesi.
   - [ ] Rakit `lib/main.dart` memakai implementasi REST (tanpa impor `lib/mock/`, konfigurasi via `--dart-define-from-file=config.local.json`).
   - [ ] Uji ulang U01–U12 & N01–N05 pada APK release di perangkat Android menggunakan jaringan luar.
   - [ ] Bangun APK: `flutter build apk --release --dart-define-from-file=config.local.json` dan **salin APK keluar folder `build/` sebelum menjalankan `flutter clean`**.
