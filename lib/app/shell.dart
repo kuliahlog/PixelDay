@@ -16,6 +16,7 @@ class AppShell extends StatefulWidget {
     this.statsBuilder,
     this.profileBuilder,
     this.initialTab = AppTab.calendar,
+    this.tabController,
   });
 
   final Future<void> Function(String date, {String? id}) openEditor;
@@ -26,23 +27,54 @@ class AppShell extends StatefulWidget {
   final WidgetBuilder? statsBuilder;
   final WidgetBuilder? profileBuilder;
   final AppTab initialTab;
+  final ValueNotifier<AppTab>? tabController;
 
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
-  late AppTab _currentTab;
+  late AppTab _internalTab;
+
+  AppTab get _currentTab => widget.tabController?.value ?? _internalTab;
 
   @override
   void initState() {
     super.initState();
-    _currentTab = widget.initialTab;
+    _internalTab = widget.initialTab;
+    widget.tabController?.addListener(_handleTabControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tabController != widget.tabController) {
+      oldWidget.tabController?.removeListener(_handleTabControllerChanged);
+      widget.tabController?.addListener(_handleTabControllerChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.tabController?.removeListener(_handleTabControllerChanged);
+    super.dispose();
+  }
+
+  void _handleTabControllerChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _selectTab(int index) {
+    final nextTab = AppTab.values[index];
+    final controller = widget.tabController;
+    if (controller != null) {
+      controller.value = nextTab;
+      return;
+    }
     setState(() {
-      _currentTab = AppTab.values[index];
+      _internalTab = nextTab;
     });
   }
 

@@ -5,15 +5,18 @@ import 'package:pixelday/app/shell.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/contracts/journal_draft.dart';
 import 'package:pixelday/contracts/journal_gateway.dart';
+import 'package:pixelday/features/about/about_page.dart';
 import 'package:pixelday/features/auth/auth_gateway.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
 import 'package:pixelday/features/auth/session_gate.dart';
 import 'package:pixelday/features/auth/session_storage.dart';
 import 'package:pixelday/features/calendar/calendar_page.dart';
 import 'package:pixelday/features/detail/journal_detail.dart';
+import 'package:pixelday/features/editor/editor_page.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
 import 'package:pixelday/features/profile/profile_page.dart';
 import 'package:pixelday/features/profile/team_data.dart';
+import 'package:pixelday/features/stats/stats_page.dart';
 import 'package:pixelday/mock/journal_seed.dart';
 import 'package:pixelday/mock/mock_auth_gateway.dart';
 import 'package:pixelday/mock/mock_journal_gateway.dart';
@@ -79,6 +82,9 @@ class _PixelDayMockAppState extends State<PixelDayMockApp>
   late final bool _ownsJournalStore;
   late final SessionController _sessionController;
   late final bool _ownsSessionController;
+  final ValueNotifier<AppTab> _tabController = ValueNotifier<AppTab>(
+    AppTab.calendar,
+  );
   late final AppRoutes _routes;
   String? _boundUserId;
   int _boundSessionEpoch = -1;
@@ -139,6 +145,11 @@ class _PixelDayMockAppState extends State<PixelDayMockApp>
       teamNames: teamMemberNames,
       loginBuilder: _buildRootGate,
       shellBuilder: _buildRootGate,
+      editorBuilder: (_, args) => EditorPage(
+        date: args.date,
+        id: args.id,
+        onSaved: (_) => _returnToCalendarRoot(),
+      ),
       detailBuilder: (_, args) => JournalDetail(
         entryId: args.id,
         store: _journalStore,
@@ -146,16 +157,24 @@ class _PixelDayMockAppState extends State<PixelDayMockApp>
         onDeleted: (deletedDate) {
           final parsed = parseEntryDate(deletedDate);
           _periodController.selectMonth(parsed.year, parsed.month);
-          _navigation.navigatorKey.currentState?.maybePop();
+          _returnToCalendarRoot();
         },
       ),
+      aboutBuilder: (_) =>
+          AboutPage(teamNames: teamMemberNames, version: '1.0.0+1'),
     );
+  }
+
+  void _returnToCalendarRoot() {
+    _tabController.value = AppTab.calendar;
+    _navigation.navigatorKey.currentState?.popUntil((route) => route.isFirst);
   }
 
   void _syncJournalWithSession() {
     if (!_sessionController.isAuthenticated) {
       _boundUserId = null;
       _boundSessionEpoch = -1;
+      _tabController.value = AppTab.calendar;
       return;
     }
     final userId = _sessionController.currentUserId;
@@ -179,6 +198,7 @@ class _PixelDayMockAppState extends State<PixelDayMockApp>
   Widget _buildRootGate(BuildContext _) => SessionGate(
     controller: _sessionController,
     authenticatedBuilder: (shellContext) => AppShell(
+      tabController: _tabController,
       openEditor: _navigation.openEditor,
       openDetail: _navigation.openDetail,
       openAbout: _navigation.openAbout,
@@ -188,6 +208,10 @@ class _PixelDayMockAppState extends State<PixelDayMockApp>
         store: _journalStore,
         openEditor: _navigation.openEditor,
         openDetail: _navigation.openDetail,
+      ),
+      statsBuilder: (_) => StatsPage(
+        openDetail: _navigation.openDetail,
+        openEditor: _navigation.openEditor,
       ),
       profileBuilder: (profileContext) => ProfilePage(
         members: teamMembers,
@@ -219,6 +243,7 @@ class _PixelDayMockAppState extends State<PixelDayMockApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sessionController.removeListener(_syncJournalWithSession);
+    _tabController.dispose();
     if (_ownsSessionController) {
       _sessionController.dispose();
     }
