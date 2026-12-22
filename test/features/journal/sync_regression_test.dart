@@ -1,15 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelday/app/period_controller.dart';
+import 'package:pixelday/app/routes.dart';
 import 'package:pixelday/contracts/journal_draft.dart';
+import 'package:pixelday/features/auth/login_page.dart';
+import 'package:pixelday/features/auth/session_controller.dart';
+import 'package:pixelday/features/auth/session_storage.dart';
 import 'package:pixelday/features/editor/editor_page.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
 import 'package:pixelday/features/stats/mood_bars.dart';
 import 'package:pixelday/features/stats/summary.dart';
+import 'package:pixelday/main_mock.dart' show PixelDayMockApp;
 import 'package:pixelday/mock/journal_seed.dart';
 import 'package:pixelday/mock/mock_journal_gateway.dart';
+import 'package:provider/provider.dart';
 
 import 'demo_radit.dart' show demoApp, seedLeapYear;
+
+class _TestDatabase extends MockJournalDatabase {
+  late final accountA = super.forAccount(demoA);
+
+  @override
+  MockJournalGateway forAccount(String userId) =>
+      userId == demoA ? accountA : super.forAccount(userId);
+}
 
 void main() {
   late MockJournalGateway gateway;
@@ -41,6 +55,53 @@ void main() {
     await tap(tester, 'Ubah');
     await tap(tester, 'Lelah');
   }
+
+  testWidgets('FE02: logout saat GET tertunda lalu pulihkan akun kosong', (
+    tester,
+  ) async {
+    final storage = InMemorySessionStorage(initialSessionId: demoA);
+    final database = _TestDatabase();
+    final navigation = AppNavigation();
+    await tester.pumpWidget(
+      PixelDayMockApp(
+        navigation: navigation,
+        sessionStorage: storage,
+        journalDatabase: database,
+        journalStore: store,
+        periodController: period,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(store.entries, hasLength(8));
+    period.setDateRange('2026-12-02', '2026-12-05');
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    database.accountA.delay = const Duration(seconds: 10);
+    final pending = store.retry();
+    await tap(tester, 'Keluar');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Keluar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(navigation.navigatorKey.currentState!.canPop(), isFalse);
+    expect(period.hasCustomRange, isFalse);
+    expect(store.entries, isEmpty);
+    final session = tester
+        .element(find.byType(LoginPage))
+        .read<SessionController>();
+    await storage.writeSessionId(demoB);
+    await session.restore();
+    await tester.pumpAndSettle();
+    expect(session.currentUserId, demoB);
+    expect(store.loadState, JournalLoadState.ready);
+    await tester.pump(const Duration(seconds: 10));
+    await pending;
+    expect(store.entries, isEmpty);
+  });
 
   testWidgets('N03: GET awal gagal, retry, bulan kosong tanpa pemenang', (
     tester,
@@ -157,7 +218,9 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       await tester.pumpWidget(demoApp(store, period, gateway));
       await tester.tap(find.byTooltip('Tambah 4 Desember'));
       await tester.pumpAndSettle();
