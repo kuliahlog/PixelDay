@@ -180,7 +180,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Lihat contoh detail'));
+      await tester.tap(find.byKey(const Key('day_pixel_2026-12-05')));
       await tester.pumpAndSettle();
       expect(find.text('Bertemu teman'), findsOneWidget);
 
