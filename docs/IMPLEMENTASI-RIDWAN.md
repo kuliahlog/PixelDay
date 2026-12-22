@@ -1,0 +1,269 @@
+# Panduan & Progres Implementasi Ridwan · PixelDay
+
+- **Proyek:** PixelDay — A Year in Pixels (nama paket Dart: `pixelday`, org Android: `id.ac.ulbi`)
+- **Anggota & Branch:** Ridwan · branch pribadi `ridwan`
+- **Cakupan Tiket:** `FE01`–`FE06` (25 jam / 50% porsi frontend) + koordinasi Tahap 2 (REST Supabase & APK release)
+- **Acuan Utama:** [PRD.md](PRD.md) · [PEMBAGIAN-TUGAS.md](PEMBAGIAN-TUGAS.md) · [AGENTS.md](AGENTS.md) · [Syarat Tugas Besar - 2026.pdf](Syarat%20Tugas%20Besar%20-%202026.pdf)
+- **Tanggal Dibuat:** 22 Desember 2026
+
+> Dokumen ini dipakai sebagai **peta kerja dan pelacak progres** agar pengerjaan Ridwan terarah, aman dari konflik merge dengan branch `radit`, dan setiap tiket memenuhi kriteria uji PRD.
+
+---
+
+## Ringkasan Progres
+
+| Tahap | Tiket | Status | Estimasi | Target | Prasyarat di `main` |
+|---|---|---|---:|---|---|
+| Tahap 0 | Fondasi idle `main` (Flutter Android, paket, `.gitignore`, `.env.example`, struktur `.gitkeep`) | **Selesai** | — | 22 Des | — |
+| Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | Belum | 3 jam | 21–22 Des | Tahap 0 |
+| Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | Belum | 5 jam | 21–26 Des | FE01 |
+| Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | Belum | 4 jam | 23–26 Des | FE01, FE09b (Radit) |
+| Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) | Belum | 6 jam | 23–28 Des | FE01, FE09b & FE10 (Radit) |
+| Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
+| Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | — | 30 Des | FE01–FE05 + FE07–FE11 (Radit) |
+| Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | Belum | 5 jam | 30 Des–2 Jan | Tahap 6 |
+| Tahap 8 | **Tahap 2 (Pasca-Mock)** · REST Supabase/Dio, `main.dart`, APK release & paket Edlink | Belum | Koordinasi berdua | 31 Des–3 Jan | Tahap 7 lulus |
+
+---
+
+## Aturan Kerja & Batas Anti-Konflik
+
+### Kepemilikan Berkas (Agar Merge dengan `radit` Aman)
+
+| Wilayah | Pemilik | Aturan |
+|---|---|---|
+| `pubspec.yaml`, `pubspec.lock`, `android/`, `.gitignore`, `.env.example`, `assets/team/` | **Ridwan** | Hanya Ridwan mengubah dependensi, manifest Android, dan aset anggota. Radit ajukan kebutuhan lewat issue. |
+| `lib/main_mock.dart`, `lib/app/` | **Ridwan** | Merakit rute, tema, `PeriodController`, dan Provider semua layar. |
+| `lib/features/{auth,calendar,detail,profile}/` | **Ridwan** | Area implementasi fitur utama Ridwan. |
+| `lib/mock/mock_auth_gateway.dart` | **Ridwan** | Simulasi login/sesi memakai ID akun fiktif `demo-a` dan `demo-b`. |
+| `lib/shared/dialogs/` | **Ridwan** | Dialog konfirmasi bersama (`Future<bool>`). Dipakai juga oleh editor Radit untuk konfirmasi buang draf. |
+| `lib/contracts/`, `lib/features/{journal,editor,stats,about}/`, `lib/mock/{journal_seed,mock_journal_gateway}.dart`, `lib/shared/{mood,dates,feedback}/` | **Radit** | **Jangan disentuh atau diubah oleh Ridwan.** Jangan membuat model jurnal kedua atau menyalin palet warna mood. |
+
+### Alur Git & Pull Request Wajib
+
+1. **Satu tiket aktif = satu PR** dari `ridwan` → `main`.
+2. Tunggu PR digabung (*Create a merge commit*) sebelum mendorong tiket berikutnya agar commit baru tidak ikut masuk ke PR terbuka.
+3. Setelah PR digabung, sinkronkan branch `ridwan` dari `main` sebelum mulai tiket berikutnya.
+4. **Wajib sebelum setiap `git push`:**
+   ```bash
+   flutter --no-version-check --suppress-analytics analyze
+   flutter --no-version-check --suppress-analytics test
+   flutter --no-version-check --suppress-analytics clean
+   ```
+5. Jangan pernah melakukan commit `.env`, `config.local.json`, kredensial, sandi, token, isi jurnal pribadi, atau folder `build/`.
+6. Jangan memakai SDK BaaS langsung (`supabase_flutter`, `firebase_*`). Gunakan `dio` untuk REST pada Tahap 2.
+7. Jangan mengimpor `lib/mock/` dari `lib/main.dart`.
+
+### Standar Desain & Data Acuan PRD
+
+- **Warna inti:** latar `#FAF9FD`, kartu `#FFFFFF`, teks `#27243B`, aksi utama `#57409A` (teks putih), sel kosong `#ECEBF2`, error `#A52B37`.
+- **Palet mood:** Wajib diambil dari `MoodStyle` milik Radit (FE10), bukan didefinisikan ulang di kalender (`happy #A8E5C1 / S`, `normal #FFE39B / N`, `sad #ACD4FF / D`, `angry #FFAFAE / M`, `tired #CDBBFA / L`).
+- **Tipografi & spasi:** Judul `26 sp` tebal, subjudul `20 sp`, isi `16 sp`, label `14 sp`; spasi `4 / 8 / 12 / 16 / 24 dp`; radius kartu `18 dp`, piksel `5 dp`.
+- **Responsif & aksesibilitas:** Wajib terbaca pada lebar `320`, `390`, dan `800 dp` dengan skala teks `1,3×`. Label pembaca layar menyertakan tanggal, mood, dan aksi.
+- **Data acuan mock:** Tanggal acuan uji **`2026-12-21`**. Akun **`demo-a`** berisi 5 entri Desember 2026 + 3 entri November 2026 (uji seri) dari seed FE09a; akun **`demo-b`** kosong.
+
+---
+
+## Fokus Risiko (*Review Focus*)
+
+1. **Pergeseran tanggal akibat UTC:** Konversi `DateTime` lokal ke UTC bisa menggeser tanggal jurnal; seluruh logika kalender wajib memakai tanggal kalender lokal murni (`YYYY-MM-DD`). Diuji di **FE03** & **FE06**.
+2. **Race condition saat logout / ganti akun:** Respons `GET` lambat dari `demo-a` yang datang setelah user masuk `demo-b` tidak boleh mengisi kalender `demo-b`. Diuji di **FE02** & **FE06**.
+3. **Tombol kembali Android pasca-logout:** Menekan Back setelah keluar tidak boleh membuka ulang halaman privat atau menampilkan data sesi sebelumnya. Diuji di **FE01**, **FE02**, & **FE06**.
+4. **Tanggal tak sah & pergantian hari:** `29 Februari 2024` (sah) vs `29 Februari 2025` dan `31 April` (celah kosong), tanggal mendatang nonaktif, dan `today` diperbarui saat aplikasi *resume* lewat tengah malam. Diuji di **FE03** & **FE06**.
+5. **Kompatibilitas OpenJDK 27 dengan Gradle Android:** Mesin lokal saat ini memakai OpenJDK `27.0.1.1`. Perlu diverifikasi sejak build Android pertama di **FE01**; jika Gradle belum mendukung JDK 27, siapkan JDK 17/21 untuk build Android.
+
+---
+
+## Checklist Detail per Tahap
+
+### Tahap 0 · Fondasi Idle di `main` (Anti-Konflik)
+
+- [x] Inisialisasi proyek Flutter Android (`--project-name=pixelday --org=id.ac.ulbi --platforms=android`).
+- [x] Pertahankan `README.md`, `docs/AGENTS.md`, `docs/PRD.md`, `docs/PEMBAGIAN-TUGAS.md`, dan `docs/Syarat Tugas Besar - 2026.pdf` tanpa perubahan.
+- [x] Tambah dependensi `provider`, `dio`, dan `flutter_secure_storage` (tanpa SDK BaaS langsung).
+- [x] Tambahkan `<uses-permission android:name="android.permission.INTERNET" />` di `android/app/src/main/AndroidManifest.xml`.
+- [x] Perbarui `.gitignore` untuk `.env`, `.env.*` (`!.env.example`), `config.local.json`, `*.jks`, `*.keystore`, `key.properties` dan pastikan `pubspec.lock` tetap dilacak Git.
+- [x] Buat `.env.example` dengan kunci kosong `SUPABASE_URL=` dan `SUPABASE_PUBLISHABLE_KEY=`.
+- [x] Siapkan `lib/main.dart` minimal (idle, tanpa impor `lib/mock/`), ganti `test/widget_test.dart` menjadi `test/smoke_test.dart`.
+- [x] Buat struktur folder sesuai `PEMBAGIAN-TUGAS.md` memakai `.gitkeep` (tanpa `.dart` di wilayah Radit).
+- [x] Verifikasi `flutter analyze`, `flutter test`, dan jalankan `flutter clean` sebelum commit.
+- [x] Commit fondasi di `main` dan pindahkan branch aktif ke `ridwan` (fast-forward dari `main`).
+
+---
+
+### Tahap 1 · FE01 — Kerangka Aplikasi, Tema, dan Navigasi (3 jam · 6%)
+
+- **Prasyarat:** Tahap 0 selesai. (**Critical path** agar kerangka UI siap dipakai integrasi.)
+- **Berkas:**
+  - Buat: `lib/main_mock.dart`, `lib/app/theme.dart`, `lib/app/period_controller.dart`, `lib/app/routes.dart`, `lib/app/shell.dart`
+  - Uji: `test/app/shell_test.dart`
+- **Antarmuka:**
+  - **Menghasilkan:**
+    - `PeriodController` (`ChangeNotifier`): `int activeYear`, `int activeMonth`, `DateTime today`, `void selectMonth(int year, int month)`, `void resetRange()`, `void refreshToday()`. Menerima `DateTime Function()? nowProvider` untuk uji `2026-12-21`. Mencegah maju melewati bulan/tahun saat ini.
+    - `AppNavigation` / callback rute: `Future<void> openEditor(String date, {String? id})`, `Future<void> openDetail(String id)`, `Future<void> openAbout()`.
+    - `AppShell`: 3 tab utama (**Kalender**, **Statistik**, **Profil**) dengan placeholder sementara (tanpa mengimpor berkas Radit).
+- **Langkah TDD:**
+  - [ ] Tulis uji gagal di `test/app/shell_test.dart` (perpindahan tab mempertahankan bulan aktif, batas bulan mendatang ditolak, `back` tidak membuka rute privat setelah reset, lebar `320/390/800 dp` dan teks `1,3×`).
+  - [ ] Jalankan uji dan pastikan gagal karena implementasi belum ada.
+  - [ ] Implementasikan `theme.dart`, `period_controller.dart`, `routes.dart`, `shell.dart`, dan `main_mock.dart`.
+  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/app/shell_test.dart` → **PASS**.
+  - [ ] Verifikasi `flutter analyze`, uji jalan `flutter run -t lib/main_mock.dart` (sekalian cek kompatibilitas OpenJDK 27 dengan Gradle).
+  - [ ] Jalankan `flutter clean`, commit di `ridwan`, push setelah diminta, dan buka PR `ridwan` → `main`.
+- **Selesai bila:** Satu titik masuk mock, bulan konsisten antartab, tema pastel PRD terpasang, dan tombol kembali tidak membuka halaman privat setelah logout.
+
+---
+
+### Tahap 2 · FE02 — Login dan Sesi Simulasi (5 jam · 10%)
+
+- **Prasyarat:** FE01 sudah masuk `main`. Bisa dikerjakan paralel saat Radit mengerjakan FE09a/FE09b.
+- **Berkas:**
+  - Buat: `lib/features/auth/auth_gateway.dart`, `lib/features/auth/session_storage.dart`, `lib/features/auth/session_controller.dart`, `lib/features/auth/login_page.dart`, `lib/features/auth/session_gate.dart`, `lib/mock/mock_auth_gateway.dart`
+  - Uji: `test/features/auth/session_test.dart`
+- **Antarmuka:**
+  - **Mengonsumsi:** `onClearSessionData` callback dari lapisan `app` (akan dihubungkan ke `JournalStore.clear()` & `PeriodController.resetRange()` di Tahap 6), callback konfirmasi logout.
+  - **Menghasilkan:** `AuthGateway`, `SessionStorage`, `SessionController` (`restore()`, `signIn(String email, String password)`, `signOut()`), `MockAuthGateway` (simulasi `demo-a`, `demo-b`, kredensial salah, server tidak terjangkau, respons lambat), `SessionGate` (Layar 01 Pembuka tanpa jeda buatan; fallback *Coba Lagi / Masuk Ulang* saat storage gagal), `LoginPage` (Layar 02).
+- **Naskah wajib PRD:**
+  - Sukses: *"Berhasil masuk"*
+  - Kredensial salah: *"Email atau sandi salah"*
+  - Koneksi gagal: *"Server tidak dapat dihubungi"*
+- **Langkah TDD:**
+  - [ ] Tulis uji gagal di `test/features/auth/session_test.dart` (U01: email cacat / sandi kosong tidak kirim request, 3 skenario respons, tombol terkunci saat menunggu; U02: pemulihan sesi simulasi, batal keluar menjaga data, setuju keluar membersihkan sesi & rute, abaikan request usang).
+  - [ ] Jalankan uji dan pastikan gagal.
+  - [ ] Implementasikan kontrak, storage (ID sesi simulasi terpisah dari sesi rilis, tanpa menyimpan sandi), controller, mock gateway, `SessionGate`, dan `LoginPage`.
+  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/auth/session_test.dart` → **PASS**.
+  - [ ] Verifikasi tidak ada kredensial/token/isi jurnal yang dicetak ke log.
+  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+- **Selesai bila:** Sesi simulasi dipulihkan saat buka ulang, batal keluar aman, dan data privat tidak pernah berpindah akun.
+
+---
+
+### Tahap 3 · FE04 — Detail Jurnal dan Dialog Konfirmasi (4 jam · 8%)
+
+- **Prasyarat:** FE01 dan **FE09b** (`JournalStore`, `JournalEntry`, `MutationResult` dari Radit) sudah masuk `main`.
+- **Berkas:**
+  - Buat: `lib/shared/dialogs/confirm_dialog.dart`, `lib/features/detail/journal_detail.dart`
+  - Uji: `test/features/detail/detail_test.dart`
+- **Antarmuka:**
+  - **Mengonsumsi:** `JournalStore.byId(String id)`, `JournalStore.remove(String id)`, `MutationResult`, callback `openEditor(String date, {String? id})`.
+  - **Menghasilkan:** `Future<bool> showConfirmDialog(...)` (menutup dialog di luar / Back wajib mengembalikan `false`), `JournalDetail` (Layar 06).
+- **Naskah wajib PRD:**
+  - Dialog hapus: *"Hapus jurnal 21 Desember 2026?"* (tombol `Batal` dan `Hapus`).
+  - Hapus berhasil (`synced`): *"Jurnal dihapus. Tanggal ini bisa diisi kembali."*
+  - Hapus terkonfirmasi namun GET gagal (`savedNeedsRefresh`): *"Jurnal dihapus"* + opsi muat ulang GET saja.
+  - `rejected` / `unknown`: pesan kesalahan tanpa sukses palsu.
+- **Langkah TDD:**
+  - [ ] Tulis uji gagal di `test/features/detail/detail_test.dart` (U05: seluruh 6 field tampil, tombol Ubah mengirim `id` & `date`; U06: batal / tutup dialog kembalikan `false` tanpa memanggil `remove`, konfirmasi memanggil `remove(id)` tepat sekali, ID hilang & error ditangani tanpa sukses palsu).
+  - [ ] Jalankan uji dan pastikan gagal.
+  - [ ] Implementasikan `confirm_dialog.dart` dan `journal_detail.dart`.
+  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/detail/detail_test.dart` → **PASS**.
+  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+- **Selesai bila:** Hapus terakhir mengosongkan kalender & statistik, batal atau gagal tidak menampilkan sukses palsu.
+
+---
+
+### Tahap 4 · FE03 — Kalender Bulanan dan Tahunan (6 jam · 12%)
+
+- **Prasyarat:** FE01, **FE09b**, dan **FE10** (`MoodStyle`, `MoodLegend`, `MonthPicker`, `StatePanel` dari Radit) sudah masuk `main`.
+- **Berkas:**
+  - Buat: `lib/features/calendar/calendar_math.dart`, `lib/features/calendar/day_pixel.dart`, `lib/features/calendar/month_grid.dart`, `lib/features/calendar/year_grid.dart`, `lib/features/calendar/calendar_page.dart`
+  - Uji: `test/features/calendar/calendar_test.dart`
+- **Antarmuka:**
+  - **Mengonsumsi:** `JournalStore`, `PeriodController`, `MoodStyle`, `MoodLegend`, `MonthPicker`, `StatePanel`, callback `openEditor` & `openDetail`.
+  - **Menghasilkan:** `calendar_math.dart` (offset Senin, jumlah hari per bulan, tahun kabisat, tanggal lokal murni `YYYY-MM-DD`), `DayPixel`, `MonthGrid` (Layar 03), `YearGrid` (Layar 04: 12 baris Jan–Des × 31 kolom, label bulan sticky saat scroll horizontal), `CalendarPage`.
+- **Naskah & perilaku wajib PRD:**
+  - Judul *"Bagaimana harimu?"*, tombol **Hari ini**, toggle **Bulan / Tahun**, aksi **Catat hari ini** (atau **Lihat hari ini** jika hari ini sudah tercatat).
+  - Bulan kosong tetap menampilkan grid dengan pesan *"Belum ada cerita bulan ini. Pilih tanggal untuk mulai menulis."*
+  - Hari kosong bertanda `–`, masa depan redup dan nonaktif, luar bulan kosong tanpa fokus/tombol, hari ini bergaris tepi tegas.
+  - Label screen reader: contoh *"21 Desember 2026, Senang, buka jurnal"*.
+  - Lebar sempit (`< 7 × 48 dp` + jarak): gulir horizontal dengan label hari ikut bergerak. Lebar `>= 600 dp`: kalender dan legenda dapat berdampingan.
+- **Langkah TDD:**
+  - [ ] Tulis uji gagal di `test/features/calendar/calendar_test.dart` (U03: `1 Des 2026 = Selasa`, acuan `2026-12-21`, tanggal `22 Des` nonaktif, ketuk kosong → `openEditor`, ketuk terisi → `openDetail`; U07: `2024 = 366` hari, `2025 = 365`, tidak ada `31 April`, `29 Feb 2024` dapat dibuka, navigasi lintas tahun).
+  - [ ] Jalankan uji dan pastikan gagal.
+  - [ ] Implementasikan `calendar_math.dart`, `day_pixel.dart`, `month_grid.dart`, `year_grid.dart`, dan `calendar_page.dart`.
+  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/calendar/calendar_test.dart` → **PASS**.
+  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+- **Selesai bila:** Grid dan legenda benar, hari kosong bisa diisi, piksel berubah dari `JournalStore`, dan tidak ada tanggal fiktif yang dapat diketuk.
+
+---
+
+### Tahap 5 · FE05 — Profil Anggota Tim (2 jam · 4%)
+
+- **Prasyarat:** FE01, FE02, FE04 (`ConfirmDialog`), serta foto lokal, nama lengkap, NPM, dan peran asli Ridwan & Radit yang sudah diverifikasi.
+- **Berkas:**
+  - Buat: `lib/features/profile/team_data.dart`, `lib/features/profile/member_card.dart`, `lib/features/profile/profile_page.dart`, aset foto di `assets/team/`
+  - Ubah: `pubspec.yaml` (daftarkan `assets/team/` hanya setelah foto asli tersedia)
+  - Uji: `test/features/profile/profile_test.dart`
+- **Antarmuka:**
+  - **Mengonsumsi:** `ConfirmDialog` (FE04), `SessionController.signOut()` (FE02), callback `openAbout()` (FE01).
+  - **Menghasilkan:** `teamMembers` di `team_data.dart` (dipasok ke `AboutPage` milik Radit lewat lapisan `app`), `MemberCard`, `ProfilePage` (Layar 08).
+- **Langkah TDD:**
+  - [ ] Tulis uji gagal di `test/features/profile/profile_test.dart` (U02: batal/konfirmasi keluar; U10: 2 identitas lengkap terbaca pada lebar `320 dp` dengan skala teks `1,3×`, tombol Tentang memanggil `openAbout`).
+  - [ ] Jalankan uji dan pastikan gagal.
+  - [ ] Masukkan foto lokal, daftarkan `assets/team/` di `pubspec.yaml`, lalu implementasikan `team_data.dart`, `member_card.dart`, dan `profile_page.dart`.
+  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/profile/profile_test.dart` → **PASS**.
+  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+- **Selesai bila:** Dua identitas lengkap (tanpa data fiktif pada build rilis) terbaca jelas pada lebar `320 dp` dengan teks diperbesar.
+
+---
+
+### Tahap 6 · FE01 Lanjutan — Integrasi Akhir UI, Rute, dan Provider
+
+- **Prasyarat:** FE01–FE05 (Ridwan) dan FE07–FE11 (Radit) sudah masuk `main`.
+- **Berkas:** `lib/main_mock.dart`, `lib/app/shell.dart`, `lib/app/routes.dart`, `lib/app/period_controller.dart`
+- **Langkah:**
+  - [ ] Ganti seluruh halaman placeholder dengan layar nyata (`CalendarPage`, `StatsPage`, `ProfilePage`, `EditorPage`, `JournalDetail`, `AboutPage`).
+  - [ ] Sambungkan `SessionController.signOut()` → `JournalStore.clear()`, `PeriodController.resetRange()`, dan pembersihan seluruh rute privat.
+  - [ ] Pasok daftar anggota dari `team_data.dart` ke `AboutPage` (FE11).
+  - [ ] Jalankan seluruh 5 langkah demo PRD di `flutter run -t lib/main_mock.dart` (tambah 4 Des Marah → ubah Senang 3/6 = 50% → filter 4 Des → hapus → Profil/Tentang → logout → `demo-b` kosong).
+  - [ ] Jalankan `flutter analyze`, `flutter test`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+
+---
+
+### Tahap 7 · FE06 — Regresi Kalender & Sesi + Uji Integrasi FE06 & FE12 (5 jam · 10%)
+
+- **Prasyarat:** Tahap 6 sudah masuk `main`.
+- **Berkas:** `test/features/calendar/calendar_regression_test.dart` dan tambahan uji regresi di `test/features/{auth,detail,profile}/`.
+- **Langkah:**
+  - [ ] Uji pergantian hari saat aplikasi *resume* lewat tengah malam tanpa menggeser tanggal jurnal lama.
+  - [ ] Uji `29 Februari 2024`, tanggal hari ini, dan perpindahan entri lintas tahun.
+  - [ ] Simulasikan `GET` lambat pada `demo-a` → logout → login `demo-b` → pastikan respons lama tidak masuk kalender `demo-b`.
+  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/calendar/calendar_regression_test.dart` → **PASS**.
+  - [ ] Jalankan **4 skenario uji integrasi FE06 + FE12** bersama Radit pada commit `main` yang sama (`flutter run -t lib/main_mock.dart`).
+  - [ ] Uji responsif N05 (`320`, `390`, `800 dp`, teks `1,3×`, keyboard aktif, *reduce motion*) dan catat hasil simulasi N04 & N05 (serta bukti commit & screenshot di issue).
+  - [ ] `flutter analyze`, `flutter test`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+
+---
+
+### Tahap 8 · Tahap 2 (Pasca-Mock) — REST Supabase/Dio, APK Release & Edlink
+
+- **Prasyarat:** Uji integrasi mock FE06 + FE12 lulus. Pembagian tugas Tahap 2 disepakati bersama Radit.
+- **Checklist:**
+  - [ ] Siapkan tabel `public.journal_entries` + RLS (`auth.uid() = user_id`) + 2 akun uji fiktif di Supabase.
+  - [ ] Implementasikan `AuthGateway` & `JournalGateway` berbasis **Dio** (timeout koneksi/terima 15 detik, `apikey`, `Authorization: Bearer`, `Prefer: return=representation`).
+  - [ ] Rakit `lib/main.dart` memakai implementasi REST (tanpa impor `lib/mock/`, konfigurasi via `--dart-define-from-file=config.local.json`).
+  - [ ] Uji ulang U01–U12 & N01–N05 pada APK release di perangkat Android menggunakan jaringan luar.
+  - [ ] Bangun APK: `flutter build apk --release --dart-define-from-file=config.local.json` dan **salin APK keluar folder `build/` sebelum menjalankan `flutter clean`**.
+  - [ ] Lengkapi dokumentasi PDF (template ULBI), README khusus arsip, video demo `<= 7 menit` (tautan saja), dan unggah `TB_PemrogramanIV_NPM1_NamaLengkap1_NPM2_NamaLengkap2.zip` ke Edlink paling lambat **3 Januari 2027 pukul 20.00 WIB**.
+
+---
+
+## Panduan Sinkronisasi untuk Ridwan & Radit
+
+Setelah commit fondasi di `main` di-push ke GitHub:
+
+- **Untuk Radit (branch `radit`):**
+  ```bash
+  git fetch origin
+  git switch radit
+  git merge origin/main
+  flutter pub get
+  ```
+- **Untuk Ridwan (branch `ridwan` — setiap setelah PR Radit/Ridwan masuk `main`):**
+  ```bash
+  git status --short --branch
+  git fetch origin
+  git switch ridwan
+  git merge --ff-only origin/ridwan
+  git merge origin/main
+  flutter pub get
+  ```
