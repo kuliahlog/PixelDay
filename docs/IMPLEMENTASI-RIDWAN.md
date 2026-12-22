@@ -3,7 +3,7 @@
 - **Proyek:** PixelDay — A Year in Pixels (nama paket Dart: `pixelday`, org Android: `id.ac.ulbi`)
 - **Anggota & Branch:** Ridwan · branch pribadi `ridwan`
 - **Cakupan Tiket:** `FE01`–`FE06` (25 jam / 50% porsi frontend) + koordinasi Tahap 2 (REST API Go, MongoDB & APK release)
-- **Acuan Utama:** [PRD.md](PRD.md) · [PEMBAGIAN-TUGAS.md](PEMBAGIAN-TUGAS.md) · [AGENTS.md](AGENTS.md) · [Syarat Tugas Besar - 2026.pdf](Syarat%20Tugas%20Besar%20-%202026.pdf)
+- **Acuan Utama:** [SPRINT-TASK.md](SPRINT-TASK.md) · [PRD.md](PRD.md) · [PEMBAGIAN-TUGAS.md](PEMBAGIAN-TUGAS.md) · [AGENTS.md](AGENTS.md) · [Syarat Tugas Besar - 2026.pdf](Syarat%20Tugas%20Besar%20-%202026.pdf)
 - **Tanggal Dibuat:** 22 Desember 2026
 
 > Dokumen ini dipakai sebagai **peta kerja dan pelacak progres** agar pengerjaan Ridwan terarah, aman dari konflik merge dengan branch `radit`, dan setiap tiket memenuhi kriteria uji PRD.
@@ -12,17 +12,17 @@
 
 ## Ringkasan Progres
 
-| Tahap | Tiket | Status | Estimasi | Target | Prasyarat di `main` |
-|---|---|---|---:|---|---|
-| Tahap 0 | Fondasi idle `main` (Flutter Android, paket, `.gitignore`, `.env.example`, struktur `.gitkeep`) | **Selesai** | — | 22 Des | — |
-| Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | Belum | 3 jam | 21–22 Des | Tahap 0 |
-| Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | Belum | 5 jam | 21–26 Des | FE01 |
-| Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | Belum | 4 jam | 23–26 Des | FE01, FE09b (Radit) |
-| Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) | Belum | 6 jam | 23–28 Des | FE01, FE09b & FE10 (Radit) |
-| Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
-| Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | — | 30 Des | FE01–FE05 + FE07–FE11 (Radit) |
-| Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | Belum | 5 jam | 30 Des–2 Jan | Tahap 6 |
-| Tahap 8 | **Tahap 2 (Pasca-Mock)** · REST API Go, MongoDB, `main.dart`, APK release & paket Edlink | Belum | Koordinasi berdua | 31 Des–3 Jan | Tahap 7 lulus |
+| Tahap | Sprint | Tiket | Status | Estimasi | Target | Prasyarat di `main` |
+|---|---|---|---|---:|---|---|
+| Tahap 0 | Pra-Sprint 1 | Fondasi idle `main` (Flutter Android, paket, `.gitignore`, `.env.example`, struktur `.gitkeep`) | **Selesai** | — | 22 Des | — |
+| Tahap 1 | **Sprint 1** (12 jam) | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | Belum | 3 jam | 21–26 Des | Tahap 0 |
+| Tahap 2 | **Sprint 1** | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | Belum | 5 jam | 21–26 Des | FE01 |
+| Tahap 3 | **Sprint 1** | **FE04** · Detail jurnal & `ConfirmDialog` bersama | Belum | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
+| Tahap 4 | **Sprint 2** (6 jam) | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Demo Progres 2 | Belum | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
+| Tahap 5 | **Sprint 3** (2 jam) | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
+| Tahap 6 | **Sprint 3** | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | *(termasuk FE01)* | 29–30 Des | FE01–FE05 + FE07–FE11 (Radit) |
+| Tahap 7 | **Sprint 4** (5 jam) | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | Belum | 5 jam | 30 Des–2 Jan | Tahap 6 |
+| Tahap 8 | **Pascasprint** | **Tahap 2** · REST API Go, MongoDB, `main.dart`, tugas pendukung (4,5 jam), APK release & Edlink | Belum | Di luar 25 jam FE | 31 Des–3 Jan | Tahap 7 lulus |
 
 ---
 
@@ -53,6 +53,7 @@
 5. Jangan pernah melakukan commit `.env`, `config.local.json`, kredensial, sandi, token, isi jurnal pribadi, atau folder `build/`.
 6. Gunakan `dio` untuk mengakses REST API Go pada Tahap 2. Driver dan kredensial MongoDB hanya ada di backend.
 7. Jangan mengimpor `lib/mock/` dari `lib/main.dart`.
+8. **Syarat penutupan tiket (sesuai [SPRINT-TASK.md](SPRINT-TASK.md)):** cantumkan ID tiket, tautan issue, langkah uji, hasil aktual, dan bukti pada PR. Tunggu persetujuan pasangan sebelum merge ke `main`, lalu perbarui status di issue masing-masing.
 
 ### Standar Desain & Data Acuan PRD
 
@@ -80,7 +81,7 @@
 
 - [x] Inisialisasi proyek Flutter Android (`--project-name=pixelday --org=id.ac.ulbi --platforms=android`).
 - [x] Pertahankan `README.md`, `docs/AGENTS.md`, `docs/PRD.md`, `docs/PEMBAGIAN-TUGAS.md`, dan `docs/Syarat Tugas Besar - 2026.pdf` tanpa perubahan.
-- [x] Tambah dependensi `provider`, `dio`, dan `flutter_secure_storage` (tanpa SDK BaaS langsung).
+- [x] Tambah dependensi `provider`, `dio`, dan `flutter_secure_storage` (tanpa SDK BaaS langsung; koneksi ke REST API Go via Dio).
 - [x] Tambahkan `<uses-permission android:name="android.permission.INTERNET" />` di `android/app/src/main/AndroidManifest.xml`.
 - [x] Perbarui `.gitignore` untuk `.env`, `.env.*` (`!.env.example`), `config.local.json`, `*.jks`, `*.keystore`, `key.properties` dan pastikan `pubspec.lock` tetap dilacak Git.
 - [x] Buat `.env.example` untuk konfigurasi klien. Nama variabel saat ini: `API_BASE_URL`.
@@ -184,6 +185,12 @@
   - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
 - **Selesai bila:** Grid dan legenda benar, hari kosong bisa diisi, piksel berubah dari `JournalStore`, dan tidak ada tanggal fiktif yang dapat diketuk.
 
+#### Target Progres 2 · 29 Desember (sesuai [SPRINT-TASK.md](SPRINT-TASK.md))
+
+- [ ] Hubungkan rute Kalender, Editor, dan Detail yang sudah tersedia.
+- [ ] Peragakan alur pada tanggal acuan **`21 Desember 2026`** untuk akun `demo-a`: mulai dari **5 hari, Senang 2/5** → ketuk tanggal kosong **4 Desember** → tambah **Marah** (**6 hari**) → buka **Detail** → ubah menjadi **Senang** (**3/6 · 50%**) → hapus (**kembali 5 hari**).
+- [ ] Pastikan saat filter **2–5 Desember**, Statistik menampilkan **3 hari** sementara Kalender tetap **5**, dan akun `demo-b` dimulai kosong.
+
 ---
 
 ### Tahap 5 · FE05 — Profil Anggota Tim (2 jam · 4%)
@@ -234,16 +241,28 @@
 
 ---
 
-### Tahap 8 · Tahap 2 (Pasca-Mock) — REST API Go, MongoDB, APK Release & Edlink
+### Tahap 8 · Pascasprint (Pasca-Mock) — REST API Go, MongoDB, Tugas Pendukung, APK Release & Edlink
 
-- **Prasyarat:** Uji integrasi mock FE06 + FE12 lulus. Pembagian tugas Tahap 2 disepakati bersama Radit.
-- **Checklist:**
-  - [ ] Siapkan koleksi MongoDB, indeks unik `(user_id, entry_date)`, dan dua akun uji fiktif. Pastikan backend Go memeriksa pemilik entri berdasarkan sesi.
-  - [ ] Implementasikan `AuthGateway` & `JournalGateway` berbasis **Dio** sesuai [kontrak REST](PRD.md#kontrak-rest-dan-sesi), dengan `API_BASE_URL`, timeout koneksi/terima 15 detik, dan `Authorization: Bearer` untuk rute yang memerlukan sesi.
-  - [ ] Rakit `lib/main.dart` memakai implementasi REST (tanpa impor `lib/mock/`, konfigurasi via `--dart-define-from-file=config.local.json`).
-  - [ ] Uji ulang U01–U12 & N01–N05 pada APK release di perangkat Android menggunakan jaringan luar.
-  - [ ] Bangun APK: `flutter build apk --release --dart-define-from-file=config.local.json` dan **salin APK keluar folder `build/` sebelum menjalankan `flutter clean`**.
-  - [ ] Lengkapi dokumentasi PDF (template ULBI), README khusus arsip, video demo `<= 7 menit` (tautan saja), dan unggah `TB_PemrogramanIV_NPM1_NamaLengkap1_NPM2_NamaLengkap2.zip` ke Edlink paling lambat **3 Januari 2027 pukul 20.00 WIB**.
+- **Prasyarat:** Uji integrasi mock FE06 + FE12 lulus. Pembagian tugas REST API Go & MongoDB disepakati bersama Radit (estimasi REST berada di luar 25 jam frontend per orang).
+- **Integrasi REST API Go & MongoDB:**
+  - [ ] Siapkan koleksi MongoDB: `users` (email unik + hash sandi), `sessions` (bisa kedaluwarsa/dicabut), dan `journal_entries` dengan indeks unik gabungan `(user_id, entry_date)` serta 2 akun uji fiktif.
+  - [ ] Pastikan backend Go memvalidasi sesi pada setiap request jurnal, membatasi kueri berdasarkan `user_id` dari sesi, memakai filter `_id` + `user_id` saat ubah/hapus, dan menyimpan `entry_date` (`YYYY-MM-DD`) tanpa konversi UTC.
+  - [ ] Deploy REST API Go agar dapat diakses dan diuji dosen dari jaringan luar.
+  - [ ] Implementasikan `AuthGateway` & `JournalGateway` berbasis **Dio** sesuai [kontrak REST](PRD.md#kontrak-rest-dan-sesi) memakai `API_BASE_URL`, timeout koneksi/terima 15 detik, dan `Authorization: Bearer <access_token>`:
+    - Auth: `POST /api/v1/auth/login` (`200`), `POST /api/v1/auth/refresh` (`200`), `POST /api/v1/auth/logout` (`204`)
+    - Jurnal: `GET /api/v1/journal-entries?year=YYYY` (`200`), `POST /api/v1/journal-entries` (`201`), `PATCH /api/v1/journal-entries/{id}` (`200`), `DELETE /api/v1/journal-entries/{id}` (`200`)
+    - Tangani status gagal stabil: `400` (input tidak valid), `401` (kredensial/sesi ditolak), `404` (tidak ditemukan / bukan milik akun aktif), `409` (konflik tanggal).
+  - [ ] Rakit `lib/main.dart` memakai implementasi REST (tanpa impor `lib/mock/`, konfigurasi `API_BASE_URL` via `--dart-define-from-file=config.local.json`).
+  - [ ] Uji ulang U01–U12 & N01–N05 pada APK release di perangkat Android menggunakan jaringan luar (data bertahan setelah aplikasi dibuka ulang, sesi pulih, akun kedua terisolasi, putus jaringan tertangani).
+- **Tugas Pendukung Ridwan (4,5 jam · sesuai [SPRINT-TASK.md](SPRINT-TASK.md)):**
+  - [ ] Progres mingguan: isi kontribusi sesi dan kalender (**0,5 jam**).
+  - [ ] Dokumentasi & README: kerjakan cover, tujuan, alur, tangkapan layar modul sendiri, dan `README.md` (**2 jam**).
+  - [ ] Video demo: rekam alur sesi dan kalender (**1 jam**; total video tim maksimal 7 menit, unggah tautan saja).
+  - [ ] Rilis & penyerahan (**1 jam**):
+    - Bangun APK: `flutter build apk --release --dart-define-from-file=config.local.json` dan **salin APK keluar folder `build/` sebelum menjalankan `flutter clean`**.
+    - Sertakan **folder sumber backend Go tanpa `.env` atau kredensial MongoDB** dan folder Flutter yang sudah di-`flutter clean` dalam arsip `TB_PemrogramanIV_NPM1_NamaLengkap1_NPM2_NamaLengkap2.zip`.
+    - Unggah ke Edlink pada **3 Januari 2027** (target **16.00 WIB**, batas resmi **20.00 WIB**).
+    - Ikuti demo langsung dan tanya jawab individu pada **5 Januari 2027**.
 
 ---
 
