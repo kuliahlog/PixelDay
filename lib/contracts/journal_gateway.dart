@@ -3,6 +3,8 @@ import 'package:pixelday/contracts/journal_entry.dart';
 
 /// Hanya penolakan definitif. Timeout/koneksi putus bukan bukti mutasi ditolak.
 enum JournalRejection implements Exception {
+  busy,
+  verificationRequired,
   invalidInput,
   unauthorized,
   notFound,
