@@ -26,7 +26,7 @@ class DayPixel extends StatelessWidget {
     final currentDate = date;
     if (currentDate == null) {
       return const ExcludeSemantics(
-        child: SizedBox(height: 48),
+        child: SizedBox(height: 50),
       );
     }
 
@@ -40,28 +40,40 @@ class DayPixel extends StatelessWidget {
     final Color backgroundColor;
     final String marker;
     final String semanticLabel;
-    final Color foregroundColor;
+    final Color numberColor;
+    final Color markerColor;
+    final BoxBorder? border;
 
     if (mood != null) {
       backgroundColor = mood.color;
       marker = mood.marker;
-      foregroundColor = PixelDayColors.textPrimary;
+      numberColor = PixelDayColors.textPrimary.withValues(alpha: 0.78);
+      markerColor = PixelDayColors.textPrimary;
       semanticLabel = '$dateLabel, ${mood.label}, buka jurnal';
+      border = isToday
+          ? Border.all(color: PixelDayColors.primary, width: 2)
+          : Border.all(
+              color: PixelDayColors.textPrimary.withValues(alpha: 0.06),
+            );
     } else if (isFuture) {
       backgroundColor = PixelDayColors.background;
       marker = '·';
-      foregroundColor = PixelDayColors.textPrimary.withValues(alpha: 0.45);
+      numberColor = PixelDayColors.textSecondary.withValues(alpha: 0.5);
+      markerColor = PixelDayColors.textSecondary.withValues(alpha: 0.45);
       semanticLabel = '$dateLabel, hari mendatang';
+      border = Border.all(
+        color: PixelDayColors.border.withValues(alpha: 0.65),
+      );
     } else {
       backgroundColor = PixelDayColors.emptyCell;
       marker = '–';
-      foregroundColor = PixelDayColors.textPrimary;
+      numberColor = PixelDayColors.textSecondary;
+      markerColor = PixelDayColors.textSecondary;
       semanticLabel = '$dateLabel, belum dicatat, tambah jurnal';
+      border = isToday
+          ? Border.all(color: PixelDayColors.primary, width: 2)
+          : Border.all(color: Colors.transparent);
     }
-
-    final border = isToday
-        ? Border.all(color: PixelDayColors.primary, width: 2)
-        : Border.all(color: Colors.transparent, width: 1);
 
     final interactive = !isFuture && onTap != null;
 
@@ -79,10 +91,10 @@ class DayPixel extends StatelessWidget {
           borderRadius: BorderRadius.circular(PixelDayRadius.pixel),
           onTap: interactive ? onTap : null,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: 50),
             padding: const EdgeInsets.symmetric(
               horizontal: PixelDaySpacing.xs,
-              vertical: PixelDaySpacing.xs,
+              vertical: 5,
             ),
             decoration: BoxDecoration(
               color: backgroundColor,
@@ -95,17 +107,21 @@ class DayPixel extends StatelessWidget {
                 Text(
                   currentDate.day.toString().padLeft(2, '0'),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
+                    height: 1.1,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-                    color: foregroundColor,
+                    color: numberColor,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   marker,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
+                    height: 1.1,
                     fontWeight: FontWeight.w700,
-                    color: foregroundColor,
+                    color: markerColor,
                   ),
                 ),
               ],
@@ -116,4 +132,3 @@ class DayPixel extends StatelessWidget {
     );
   }
 }
-

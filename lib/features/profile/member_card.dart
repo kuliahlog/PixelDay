@@ -17,45 +17,52 @@ class MemberCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(PixelDayRadius.pixel * 2),
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Image.asset(
-                  member.photoAsset,
-                  fit: BoxFit.cover,
-                  semanticLabel: 'Foto profil ${member.name}',
-                  errorBuilder: (_, _, _) => Container(
-                    color: PixelDayColors.emptyCell,
-                    alignment: Alignment.center,
-                    child: Text(
-                      member.initials,
-                      style: textTheme.titleLarge?.copyWith(
-                        color: PixelDayColors.primary,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: PixelDayColors.border),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: Image.asset(
+                    member.photoAsset,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'Foto profil ${member.name}',
+                    errorBuilder: (_, _, _) => Container(
+                      color: PixelDayColors.primarySoft,
+                      alignment: Alignment.center,
+                      child: Text(
+                        member.initials,
+                        style: textTheme.titleLarge?.copyWith(
+                          color: PixelDayColors.primary,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: PixelDaySpacing.md),
+            const SizedBox(width: PixelDaySpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(member.name, style: textTheme.titleLarge),
                   const SizedBox(height: PixelDaySpacing.xs),
-                  Text('NPM ${member.npm}', style: textTheme.labelLarge),
-                  const SizedBox(height: PixelDaySpacing.xs),
-                  Text(member.role, style: textTheme.bodyLarge),
-                  const SizedBox(height: PixelDaySpacing.xs),
                   Text(
-                    member.program,
+                    'NPM ${member.npm}',
                     style: textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.normal,
+                      color: PixelDayColors.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
+                  const SizedBox(height: PixelDaySpacing.sm),
+                  Text(member.role, style: textTheme.bodyLarge),
+                  const SizedBox(height: PixelDaySpacing.xs),
+                  Text(member.program, style: textTheme.bodyMedium),
                 ],
               ),
             ),
@@ -65,4 +72,3 @@ class MemberCard extends StatelessWidget {
     );
   }
 }
-

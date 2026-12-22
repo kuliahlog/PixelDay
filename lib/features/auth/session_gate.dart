@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/app/brand_mark.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/features/auth/login_page.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
@@ -50,6 +51,7 @@ class _SessionGateState extends State<SessionGate> {
               message:
                   widget.controller.feedbackMessage ??
                   'Terjadi gangguan saat memeriksa sesi.',
+              isNetwork: widget.controller.status == SessionStatus.networkError,
               onRetry: isLogoutCleanupError
                   ? widget.controller.signOut
                   : widget.controller.restore,
@@ -70,6 +72,7 @@ class _SessionCheckingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -78,14 +81,22 @@ class _SessionCheckingView extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'PixelDay',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
+                const PixelDayBrandMark(pixelSize: 20, spacing: 6),
                 const SizedBox(height: PixelDaySpacing.lg),
-                const CircularProgressIndicator(),
+                Text('PixelDay', style: textTheme.headlineMedium),
+                const SizedBox(height: PixelDaySpacing.xs),
+                Text(
+                  'Satu hari, satu warna, satu cerita.',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium,
+                ),
+                const SizedBox(height: PixelDaySpacing.xl),
+                const SizedBox.square(
+                  dimension: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
+                ),
                 const SizedBox(height: PixelDaySpacing.md),
-                const Text('Memeriksa sesi...'),
+                Text('Memeriksa sesi...', style: textTheme.bodyMedium),
               ],
             ),
           ),
@@ -99,17 +110,20 @@ class _SessionErrorView extends StatelessWidget {
   const _SessionErrorView({
     required this.title,
     required this.message,
+    required this.isNetwork,
     required this.onRetry,
     required this.onReauthenticate,
   });
 
   final String title;
   final String message;
+  final bool isNetwork;
   final Future<void> Function() onRetry;
   final Future<void> Function() onReauthenticate;
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -126,18 +140,38 @@ class _SessionErrorView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Center(
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: PixelDayColors.errorSoft,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            isNetwork
+                                ? Icons.cloud_off_rounded
+                                : Icons.error_outline_rounded,
+                            color: PixelDayColors.error,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: PixelDaySpacing.lg),
                       Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: textTheme.titleLarge,
                       ),
                       const SizedBox(height: PixelDaySpacing.sm),
                       Text(
                         message,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: PixelDayColors.error),
+                        style: const TextStyle(
+                          color: PixelDayColors.error,
+                          height: 1.45,
+                        ),
                       ),
-                      const SizedBox(height: PixelDaySpacing.lg),
+                      const SizedBox(height: PixelDaySpacing.xl),
                       Wrap(
                         alignment: WrapAlignment.center,
                         spacing: PixelDaySpacing.sm,

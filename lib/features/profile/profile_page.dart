@@ -19,6 +19,8 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(PixelDaySpacing.lg),
       child: Center(
@@ -29,38 +31,34 @@ class ProfilePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Profil Tim',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
+              Text('Profil Tim', style: textTheme.headlineMedium),
               if (activeAccountEmail != null &&
                   activeAccountEmail!.trim().isNotEmpty) ...[
                 const SizedBox(height: PixelDaySpacing.xs),
                 Text(
                   'Akun demo aktif: $activeAccountEmail',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.normal,
-                  ),
+                  style: textTheme.bodyMedium,
                 ),
               ],
-              const SizedBox(height: PixelDaySpacing.md),
+              const SizedBox(height: PixelDaySpacing.lg),
               for (var i = 0; i < members.length; i++) ...[
                 MemberCard(member: members[i]),
                 if (i < members.length - 1)
                   const SizedBox(height: PixelDaySpacing.md),
               ],
-              const SizedBox(height: PixelDaySpacing.lg),
+              const SizedBox(height: PixelDaySpacing.xl),
               Wrap(
                 spacing: PixelDaySpacing.sm,
                 runSpacing: PixelDaySpacing.sm,
                 children: [
-                  OutlinedButton(
+                  OutlinedButton.icon(
                     onPressed: () {
                       openAbout();
                     },
-                    child: const Text('Tentang PixelDay'),
+                    icon: const Icon(Icons.info_outline_rounded, size: 18),
+                    label: const Text('Tentang PixelDay'),
                   ),
-                  FilledButton(
+                  FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: PixelDayColors.error,
                       foregroundColor: PixelDayColors.onPrimary,
@@ -68,7 +66,8 @@ class ProfilePage extends StatelessWidget {
                     onPressed: () {
                       onLogout();
                     },
-                    child: const Text('Keluar'),
+                    icon: const Icon(Icons.logout_rounded, size: 18),
+                    label: const Text('Keluar'),
                   ),
                 ],
               ),
@@ -79,4 +78,3 @@ class ProfilePage extends StatelessWidget {
     );
   }
 }
-
