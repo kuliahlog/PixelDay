@@ -18,8 +18,8 @@
 | **Sprint 1** (12 jam) | Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | **Selesai (merged PR #3)** | 3 jam | 21–26 Des | Tahap 0 |
 | **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | **Selesai (merged PR #4)** | 5 jam | 21–26 Des | FE01 |
 | **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | **Selesai (merged PR #5)** | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
-| **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | **Selesai (siap merge PR #6)** | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
-| **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
+| **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | **Selesai (merged PR #6)** | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
+| **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | **Selesai (siap merge PR #7)** | 2 jam | 29–30 Des | FE01, FE02, FE04 |
 | **Sprint 3** | Tahap 6 | **FE01 Lanjutan** · Integrasi akhir semua layar, rute & Provider | Belum | *(termasuk FE01)* | 29–30 Des | FE01–FE05 + FE07–FE11 (Radit) |
 | **Sprint 4** (5 jam) | Tahap 7 | **FE06** · Regresi sesi & kalender + uji gabungan FE06 & FE12 | Belum | 5 jam | 30 Des–2 Jan | Tahap 6 |
 | **Pascasprint** | Tahap 8 | **Tahap 2** · REST API Go, MongoDB, `main.dart`, tugas pendukung (4,5 jam), APK release & Edlink | Belum | Di luar 25 jam FE | 31 Des–5 Jan | Tahap 7 lulus |
@@ -217,11 +217,12 @@
   - **Mengonsumsi:** `ConfirmDialog` (FE04), `SessionController.signOut()` (FE02), callback `openAbout()` (FE01).
   - **Menghasilkan:** `teamMembers` di `team_data.dart` (dipasok ke `AboutPage` milik Radit lewat lapisan `app`), `MemberCard`, `ProfilePage` (Layar 08).
 - **Langkah TDD:**
-  - [ ] Tulis uji gagal di `test/features/profile/profile_test.dart` (U02: batal/konfirmasi keluar; U10: 2 identitas lengkap terbaca pada lebar `320 dp` dengan skala teks `1,3×`, tombol Tentang memanggil `openAbout`).
-  - [ ] Jalankan uji dan pastikan gagal.
-  - [ ] Masukkan foto lokal, daftarkan `assets/team/` di `pubspec.yaml`, lalu implementasikan `team_data.dart`, `member_card.dart`, dan `profile_page.dart`.
-  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/profile/profile_test.dart` → **PASS**.
-  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+  - [x] Tulis uji gagal di `test/features/profile/profile_test.dart` (U02: batal/konfirmasi keluar; U10: 2 identitas lengkap terbaca pada lebar `320 dp` dengan skala teks `1,3×`, tombol Tentang memanggil `openAbout`).
+  - [x] Jalankan uji dan pastikan gagal.
+  - [x] Buat avatar sementara di `assets/team/`, daftarkan `assets/team/` di `pubspec.yaml`, lalu implementasikan `team_data.dart`, `member_card.dart`, dan `profile_page.dart`, serta sambungkan ke `routes.dart` & `main_mock.dart`.
+  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/features/profile/profile_test.dart` → **PASS** (72/72 seluruh suite gabungan lulus).
+  - [ ] Ganti avatar sementara `assets/team/{ridwan,radit}.png` dengan foto asli & lengkapi nama lengkap resmi Radit di `team_data.dart` sebelum build APK release.
+  - [x] `flutter analyze`, `flutter clean`, commit, push, dan buka PR `ridwan` → `main`.
 - **Selesai bila:** Dua identitas lengkap (tanpa data fiktif pada build rilis) terbaca jelas pada lebar `320 dp` dengan teks diperbesar.
 
 ---
