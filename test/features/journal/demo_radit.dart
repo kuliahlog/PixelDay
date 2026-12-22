@@ -23,12 +23,13 @@ Future<void> main() async {
     await store.loadYear(2024);
     period.selectMonth(2024, 12);
     runApp(demoApp(store, period, gateway));
-    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
     // Ukur hingga akhir frame Flutter, di luar pemuatan data awal.
     final samples = <int>[];
     for (var month = 1; month <= 12; month++) {
       final timer = Stopwatch()..start();
       period.selectMonth(2024, month);
+      await store.loadYear(2024);
       await WidgetsBinding.instance.endOfFrame;
       samples.add(timer.elapsedMicroseconds);
     }

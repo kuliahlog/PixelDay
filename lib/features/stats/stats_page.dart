@@ -13,11 +13,37 @@ import 'package:pixelday/shared/feedback/state_panel.dart';
 import 'package:pixelday/shared/mood/mood_style.dart';
 import 'package:provider/provider.dart';
 
-class StatsPage extends StatelessWidget {
+class StatsPage extends StatefulWidget {
   const StatsPage({super.key, required this.openDetail, this.openEditor});
 
   final Future<void> Function(String id) openDetail;
   final Future<void> Function(String date, {String? id})? openEditor;
+
+  @override
+  State<StatsPage> createState() => _StatsPageState();
+}
+
+class _StatsPageState extends State<StatsPage> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Kalender tahunan boleh menjelajah tahun lain tanpa mengubah bulan aktif.
+    final store = context.watch<JournalStore>();
+    final period = context.watch<PeriodController>();
+    if (ModalRoute.isCurrentOf(context) == false ||
+        store.year == period.activeYear) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          ModalRoute.isCurrentOf(context) == false ||
+          store.isSaving ||
+          store.year == period.activeYear) {
+        return;
+      }
+      store.loadYear(period.activeYear);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,10 +119,10 @@ class StatsPage extends StatelessWidget {
                         actionLabel: 'Tambah jurnal',
                         onAction:
                             !ready ||
-                                openEditor == null ||
+                                widget.openEditor == null ||
                                 period.hasCustomRange
                             ? null
-                            : () => openEditor!(formatEntryDate(last)),
+                            : () => widget.openEditor!(formatEntryDate(last)),
                       )
                     else
                       Text(
@@ -139,7 +165,7 @@ class StatsPage extends StatelessWidget {
             ? null
             : () async {
                 final before = store.lastMutation;
-                await openDetail(entry.id);
+                await widget.openDetail(entry.id);
                 if (!context.mounted) return;
                 final result = store.lastMutation;
                 if (result != null &&
