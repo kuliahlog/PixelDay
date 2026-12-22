@@ -15,8 +15,8 @@
 | Sprint | Tahap | Tiket | Status | Estimasi | Target | Prasyarat di `main` |
 |---|---|---|---|---:|---|---|
 | **Pra-Sprint 1** | Tahap 0 | Fondasi idle `main` (Flutter Android, paket, `.gitignore`, `.env.example`, struktur `.gitkeep`) | **Selesai** | — | 22 Des | — |
-| **Sprint 1** (12 jam) | Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | **Selesai (siap PR)** | 3 jam | 21–26 Des | Tahap 0 |
-| **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | Belum | 5 jam | 21–26 Des | FE01 |
+| **Sprint 1** (12 jam) | Tahap 1 | **FE01** · Kerangka aplikasi, tema, `PeriodController`, `AppShell` | **Selesai (merged PR #3)** | 3 jam | 21–26 Des | Tahap 0 |
+| **Sprint 1** | Tahap 2 | **FE02** · Login, `SessionController`, `SessionGate`, `MockAuthGateway` | **Selesai (siap PR)** | 5 jam | 21–26 Des | FE01 |
 | **Sprint 1** | Tahap 3 | **FE04** · Detail jurnal & `ConfirmDialog` bersama | Belum | 4 jam | 21–26 Des | FE01, FE09b (Radit) |
 | **Sprint 2** (6 jam) | Tahap 4 | **FE03** · Kalender bulanan & tahunan (*A Year in Pixels*) + Target Progres 2 | Belum | 6 jam | 26–29 Des | FE01, FE09b & FE10 (Radit) |
 | **Sprint 3** (2 jam) | Tahap 5 | **FE05** · Profil anggota tim & `assets/team/` | Belum | 2 jam | 29–30 Des | FE01, FE02, FE04 |
@@ -133,12 +133,13 @@
   - Kredensial salah: *"Email atau sandi salah"*
   - Koneksi gagal: *"Server tidak dapat dihubungi"*
 - **Langkah TDD:**
-  - [ ] Tulis uji gagal di `test/features/auth/session_test.dart` (U01: email cacat / sandi kosong tidak kirim request, 3 skenario respons, tombol terkunci saat menunggu; U02: pemulihan sesi simulasi, batal keluar menjaga data, setuju keluar membersihkan sesi & rute, abaikan request usang).
-  - [ ] Jalankan uji dan pastikan gagal.
-  - [ ] Implementasikan kontrak, storage (ID sesi simulasi terpisah dari sesi rilis, tanpa menyimpan sandi), controller, mock gateway, `SessionGate`, dan `LoginPage`.
-  - [ ] Jalankan `flutter --no-version-check --suppress-analytics test test/features/auth/session_test.dart` → **PASS**.
-  - [ ] Verifikasi tidak ada kredensial/token/isi jurnal yang dicetak ke log.
-  - [ ] `flutter analyze`, `flutter clean`, commit, dan buka PR `ridwan` → `main`.
+  - [x] Tulis uji gagal di `test/features/auth/session_test.dart` (U01: email cacat / sandi kosong tidak kirim request, 3 skenario respons, tombol terkunci saat menunggu; U02: pemulihan sesi simulasi, batal keluar menjaga data, setuju keluar membersihkan sesi & rute, abaikan request usang).
+  - [x] Jalankan uji dan pastikan gagal.
+  - [x] Implementasikan kontrak, storage (ID sesi simulasi terpisah dari sesi rilis, tanpa menyimpan sandi), controller, mock gateway, `SessionGate`, dan `LoginPage`.
+  - [x] Jalankan `flutter --no-version-check --suppress-analytics test test/features/auth/session_test.dart` → **PASS** (23/23 seluruh suite lulus bersama `smoke_test.dart` dan `shell_test.dart`).
+  - [x] Verifikasi tidak ada kredensial/token/isi jurnal yang dicetak ke log (`AuthSession.toString()` hanya menampilkan `userId`).
+  - [ ] Uji manual `flutter run -t lib/main_mock.dart` di emulator/ponsel Android (termasuk simpan/baca `flutter_secure_storage` di perangkat asli).
+  - [x] `flutter analyze`, `flutter clean`, commit, push, dan buka PR `ridwan` → `main`.
 - **Selesai bila:** Sesi simulasi dipulihkan saat buka ulang, batal keluar aman, tombol kembali tidak membuka layar privat pasca-logout, dan data privat tidak pernah berpindah akun.
 
 ---
