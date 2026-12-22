@@ -93,7 +93,7 @@ void main() {
         store.entries.where((e) => e.entryDate.startsWith('2026-12')),
         hasLength(5),
       );
-      await tester.ensureVisible(find.text('Hari biasa'));
+      await tester.scrollUntilVisible(find.text('Hari biasa'), 220);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hari biasa'));
       await tester.pumpAndSettle();

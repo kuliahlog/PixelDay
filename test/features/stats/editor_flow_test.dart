@@ -20,7 +20,11 @@ void main() {
 
       Future<void> tap(String label) async {
         final target = find.text(label);
-        await tester.ensureVisible(target);
+        if (label == 'Bertemu teman') {
+          await tester.scrollUntilVisible(target, 240);
+        } else {
+          await tester.ensureVisible(target);
+        }
         await tester.pumpAndSettle();
         await tester.tap(target);
         await tester.pumpAndSettle();

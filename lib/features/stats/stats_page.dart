@@ -41,57 +41,72 @@ class StatsPage extends StatelessWidget {
           )
         : null;
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                Text(
-                  'Statistik',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                MonthPicker(
-                  period: period,
-                  onChanged: (y, _) => store.loadYear(y),
-                ),
-                if (!ready)
-                  StatePanel(
-                    message: failed
-                        ? 'Gagal memuat jurnal $year.'
-                        : 'Memuat jurnal $year…',
-                    loading: !failed,
-                    onAction: failed ? store.retry : null,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 672),
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: 1 + (summary?.total ?? 0),
+            itemBuilder: (_, index) {
+              if (index > 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _entryRow(
+                    context,
+                    summary!.entries[index - 1],
+                    ready,
+                    period,
+                    store,
                   ),
-                if (summary != null) ...[
-                  if (!ready) const Text('Menampilkan data terakhir.'),
-                  DateRangeFilter(period: period, lastDay: last.day),
-                  MoodBars(summary: summary),
-                  if (summary.total == 0)
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Text(
+                    'Statistik',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  MonthPicker(
+                    period: period,
+                    onChanged: (y, _) => store.loadYear(y),
+                  ),
+                  if (!ready)
                     StatePanel(
-                      message: period.hasCustomRange
-                          ? 'Belum ada jurnal di rentang ini.'
-                          : 'Belum ada cerita bulan ini. Pilih tanggal untuk mulai menulis.',
-                      actionLabel: 'Tambah jurnal',
-                      onAction:
-                          !ready || openEditor == null || period.hasCustomRange
-                          ? null
-                          : () => openEditor!(formatEntryDate(last)),
-                    )
-                  else ...[
-                    Text(
-                      'Cerita harian',
-                      style: Theme.of(context).textTheme.titleLarge,
+                      message: failed
+                          ? 'Gagal memuat jurnal $year.'
+                          : 'Memuat jurnal $year…',
+                      loading: !failed,
+                      onAction: failed ? store.retry : null,
                     ),
-                    for (final entry in summary.entries)
-                      _entryRow(context, entry, ready, period, store),
+                  if (summary != null) ...[
+                    if (!ready) const Text('Menampilkan data terakhir.'),
+                    DateRangeFilter(period: period, lastDay: last.day),
+                    MoodBars(summary: summary),
+                    if (summary.total == 0)
+                      StatePanel(
+                        message: period.hasCustomRange
+                            ? 'Belum ada jurnal di rentang ini.'
+                            : 'Belum ada cerita bulan ini. Pilih tanggal untuk mulai menulis.',
+                        actionLabel: 'Tambah jurnal',
+                        onAction:
+                            !ready ||
+                                openEditor == null ||
+                                period.hasCustomRange
+                            ? null
+                            : () => openEditor!(formatEntryDate(last)),
+                      )
+                    else
+                      Text(
+                        'Cerita harian',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                   ],
                 ],
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
