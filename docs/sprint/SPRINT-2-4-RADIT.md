@@ -2,6 +2,8 @@
 
 **22 Desember 2026 · `radit` · Frontend mock Android**
 
+**Pembaruan setelah FE05 dan FE06:** lihat [hasil mandiri Radit](radit/README.md) untuk peluncur tiga tab, uji 103 tes dari ekstraksi ZIP, materi presentasi dan bukti Android terbaru. Catatan di bawah merekam pengujian awal sebelum FE05.
+
 Basis akhir: `origin/main` di `1b1d902` (FE01, FE02, FE03, FE04 dan [Sprint 1 Radit](SPRINT-1-RADIT.md)). Uji lengkap pada `6ccba4e`: **88/88 lulus**, `flutter analyze` bersih. Hasil ini mencakup modul Radit di branch lokal. Perakitan akhir `main_mock.dart` dan Profil FE05 masih menunggu Ridwan.
 
 Acuan: [rencana sprint](../SPRINT-TASK.md), [PRD](../PRD.md), [kartu FE07–FE12](../PEMBAGIAN-TUGAS.md#fe07--grafik-statistik-dan-filter--radit).
