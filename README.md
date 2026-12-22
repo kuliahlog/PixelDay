@@ -4,7 +4,7 @@
 
 PixelDay adalah rancangan aplikasi jurnal suasana hati pribadi untuk Android. Pengguna memilih satu dari lima emoji dan menulis cerita singkat. Setiap hari yang tercatat menjadi satu piksel berwarna di kalender. Ketuk piksel untuk membaca kembali cerita hari itu.
 
-**Status:** Proyek masih dalam tahap perancangan. Kode aplikasi Flutter belum tersedia.
+**Status:** Kerangka Flutter Android tersedia. Demo mock dan backend masih dalam rencana pengerjaan.
 
 ## Fitur yang direncanakan
 
@@ -14,7 +14,7 @@ PixelDay adalah rancangan aplikasi jurnal suasana hati pribadi untuk Android. Pe
 
 ## Rancangan teknologi
 
-Frontend menggunakan Flutter, Dart, dan Provider. Tahap pertama memakai data fiktif bersama dan simulasi login serta CRUD di memori. Setelah alur frontend teruji, aplikasi akan terhubung ke Supabase Auth dan REST API melalui Dio untuk mengakses jurnal di PostgreSQL.
+Frontend menggunakan Flutter, Dart, dan Provider. Tahap pertama memakai data fiktif bersama dan simulasi login serta CRUD di memori. Setelah alur frontend teruji, Flutter akan memakai Dio untuk mengakses REST API Go. Backend Go menangani login, sesi, logout, dan CRUD jurnal dengan MongoDB.
 
 ## Kolaborasi frontend
 

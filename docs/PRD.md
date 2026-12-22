@@ -248,15 +248,15 @@ Paling sering   Senang · 2 dari 5 hari
 
 ## Bahasa, alat dan arsitektur aplikasi
 
-**Tahap pengembangan.** Frontend dibangun lebih dahulu dengan [seed dan mock bersama](PEMBAGIAN-TUGAS.md). `SessionController` dan `JournalStore` memakai antarmuka `AuthGateway` dan `JournalGateway` agar layar yang sama dapat diuji tanpa jaringan. Tabel, diagram dan kontrak REST berikut menjelaskan target rilis setelah integrasi layanan Supabase.
+**Tahap pengembangan.** Frontend dibangun lebih dahulu dengan [seed dan mock bersama](PEMBAGIAN-TUGAS.md). `SessionController` dan `JournalStore` memakai antarmuka `AuthGateway` dan `JournalGateway` agar layar yang sama dapat diuji tanpa jaringan. Pada tahap rilis, implementasi gateway memakai REST API Go yang menyimpan data di MongoDB.
 
 | Lapisan | Teknologi dan aplikasi kerja | Fungsi pada PixelDay |
 |---|---|---|
 | Frontend | Dart, Flutter, Material 3. VS Code atau Android Studio. | Kalender, pemilih emoji, editor, grafik batang dari widget Flutter, profil dan navigasi. |
 | State | Provider dan ChangeNotifier | SessionController mengelola akun. JournalStore mengelola entri. PeriodController memegang bulan aktif. |
 | HTTP | Dio melalui HTTPS dan JSON | Mengirim login, refresh sesi, logout dan CRUD jurnal. Terapkan batas koneksi dan penerimaan masing-masing 15 detik. |
-| Backend | Supabase Auth dan Data REST API berbasis PostgREST | Memeriksa akun, menerbitkan sesi dan menerapkan hak baca/tulis. |
-| Database | PostgreSQL dan SQL melalui Supabase Dashboard | SQL Editor untuk tabel dan kebijakan. Table Editor untuk pemeriksaan data uji. Uji akses dari REST dengan akun biasa. |
+| Backend | Go, REST API | Menangani login, refresh sesi, logout, validasi dan hak baca/tulis jurnal. |
+| Database | MongoDB dengan driver Go resmi | Menyimpan pengguna, sesi dan jurnal, serta menegakkan keunikan entri per pengguna per tanggal. |
 | Perangkat | flutter_secure_storage | Simpan token serta masa berlaku. Jurnal dan draf hanya di memori selama sesi aktif. |
 | Validasi rilis | flutter_test, emulator, ponsel Android, Git dan GitHub | Uji tanggal, widget, isolasi akun, pemasangan APK release dan kontribusi masing-masing anggota. |
 
@@ -266,9 +266,8 @@ flowchart LR
     A --> C["JournalStore"]
     B --> D["Dio"]
     C --> D
-    D --> E["Supabase Auth"]
-    D --> F["REST API"]
-    F --> G["PostgreSQL dengan RLS"]
+    D --> E["Go REST API: sesi dan jurnal"]
+    E --> F["MongoDB"]
     C --> H["Kalender dan statistik lokal"]
 ```
 
@@ -276,64 +275,58 @@ flowchart LR
 
 1. Setelah masuk, JournalStore memuat daftar tahun aktif. Kalender dan Statistik membaca data yang sama. Mengganti bulan dalam tahun yang sudah termuat tidak mengirim request tambahan.
 2. Jika pengguna memilih tahun lain, muat tahun itu terlebih dahulu. Saat GET gagal, jangan mengecat data tahun sebelumnya di tahun baru.
-3. Setelah simpan atau hapus, server mengonfirmasi baris yang berubah. Store memperbarui memori, membatalkan data tahun yang terdampak dan mengambil ulang tahun tampilan. Grafik dihitung ulang dari data terbaru.
+3. Setelah simpan atau hapus, server mengonfirmasi entri yang berubah. Store memperbarui memori, membatalkan data tahun yang terdampak dan mengambil ulang tahun tampilan. Grafik dihitung ulang dari data terbaru.
 
-**Kewajiban teknologi.** PDF A–B1, hlm. 1 mewajibkan Android Flutter dan CRUD REST. Login serta CRUD BaaS harus lewat http/Dio. Jangan gunakan SDK BaaS langsung untuk keduanya. Catat versi dependensi aktual pada laporan.
+**Kewajiban teknologi.** PDF A–B1, hlm. 1 mewajibkan Android Flutter dan CRUD REST. Flutter memakai Dio untuk login, sesi dan CRUD. Hanya backend Go yang terhubung ke MongoDB. Catat versi dependensi aktual pada laporan.
 
 ---
 
-## PostgreSQL dan privasi akun
+## MongoDB dan privasi akun
 
-**Relasi.** Satu baris `auth.users` dapat memiliki nol atau banyak baris `public.journal_entries`. Akun berbeda boleh mencatat hari yang sama. Setiap entri dimiliki tepat satu pengguna. Nama dan foto tim di Profil bersumber dari aset aplikasi.
+**Koleksi.** `users` menyimpan akun dengan email unik dan hash sandi; `sessions` menyimpan sesi yang bisa kedaluwarsa atau dicabut; `journal_entries` menyimpan entri milik satu pengguna. Akun berbeda boleh mencatat hari yang sama. Nama dan foto tim di Profil bersumber dari aset aplikasi.
 
-| Kolom | Tipe dan aturan |
+| Field `journal_entries` | Tipe dan aturan |
 |---|---|
-| `id` | UUID primary key, default `gen_random_uuid()`. Dipakai untuk semua aksi detail dan mutasi. |
-| `user_id` | UUID wajib, referensi `auth.users.id`, default `auth.uid()`. Server mengambil pemilik dari sesi. |
-| `entry_date` | DATE wajib. Pasang UNIQUE pada pasangan `(user_id, entry_date)`. |
-| `mood` | TEXT wajib. CHECK terbatas pada happy, normal, sad, angry dan tired. |
-| `title`, `body`, `activity` | TEXT wajib. Cek panjang setelah trim sesuai enam field pada bagian validasi. |
-| `energy` | SMALLINT wajib dari 1 sampai 5. |
-| `created_at`, `updated_at` | TIMESTAMPTZ wajib, default `now()`. Perbarui updated_at sebelum UPDATE. |
+| `_id` | `ObjectId` yang diterbitkan server. API menyajikannya sebagai `id` bertipe string. |
+| `user_id` | `ObjectId` pengguna. Server mengambilnya dari sesi yang valid. |
+| `entry_date` | String tanggal kalender lokal `YYYY-MM-DD`. Indeks unik gabungan `(user_id, entry_date)` mencegah dua entri pada tanggal yang sama untuk satu akun. |
+| `mood` | String wajib: `happy`, `normal`, `sad`, `angry` atau `tired`. |
+| `title`, `body`, `activity` | String wajib. Cek panjang setelah trim sesuai aturan validasi. |
+| `energy` | Bilangan bulat dari 1 sampai 5. |
+| `created_at`, `updated_at` | Timestamp UTC yang diisi server. Perbarui `updated_at` saat entri diubah. |
 
 ### Hak akses yang harus diterapkan
 
-- Aktifkan Row Level Security (RLS). Tidak ada akses jurnal bagi pengguna anonim. Beri peran authenticated hak SELECT dan DELETE, serta INSERT dan UPDATE hanya untuk enam kolom bisnis.
-- Terapkan predikat `auth.uid() = user_id`. SELECT dan DELETE memeriksa baris dengan USING. INSERT memeriksa pemilik baru dengan WITH CHECK. UPDATE memeriksa kondisi sebelum dan sesudah perubahan.
-- Terapkan batas hari ini menurut tanggal kalender perangkat di UI. Aturan tanggal di server tidak boleh menolak tanggal lokal yang sah karena perbedaan UTC. Keunikan per tanggal dan isolasi akun selalu ditegakkan database.
+- Validasi sesi di Go pada setiap permintaan jurnal. Batasi semua kueri jurnal berdasarkan `user_id` dari sesi; untuk ubah dan hapus, gunakan `_id` dan `user_id` dalam filter operasi yang sama.
+- Saat menulis, terima hanya enam field jurnal. Jangan terima ID pemilik dari klien. Laporkan bentrok indeks unik sebagai konflik tanggal tanpa menimpa entri sebelumnya.
+- Terapkan batas hari ini menurut tanggal kalender perangkat di UI. Server memvalidasi tanggal kalender dan menyimpannya tanpa konversi UTC agar tanggal lokal yang sah tidak bergeser.
 - Uji dua akun biasa. Keduanya dapat mencatat 21 Desember secara mandiri. Akun lain tidak dapat membaca, mengubah atau menghapus entri pertama. Verifikasi melalui REST, lalu baca kembali dari akun asli.
 
 ### Perlindungan cerita pribadi
 
 Gunakan data fiktif untuk screenshot, fixture, video dan akun dosen. Jangan mencetak isi cerita, sandi, refresh token atau header autentikasi di log dan laporan. Kunci administratif tidak boleh disertakan dalam aplikasi. Keluar dari akun harus menghapus sesi tersimpan dan membuang seluruh data pribadi dari memori.
 
-**Rujukan teknis.** [Izin Data API](https://supabase.com/docs/guides/api/securing-your-api) dan [kebijakan akses baris](https://supabase.com/docs/guides/database/postgres/row-level-security). Skema ini masih rancangan, belum diterapkan ke proyek Supabase.
+**Rujukan teknis.** [Driver MongoDB untuk Go](https://www.mongodb.com/docs/drivers/go/current/) dan [indeks unik MongoDB](https://www.mongodb.com/docs/manual/core/index-unique/). Skema ini adalah rancangan tahap REST.
 
 ---
 
 ## Kontrak REST dan sesi
 
-Gunakan URL proyek HTTPS dari `SUPABASE_URL`. Sertakan `apikey` dari `SUPABASE_PUBLISHABLE_KEY`, kirim JSON dan tambahkan `Authorization: Bearer <access_token>` pada request jurnal serta logout. Gunakan `Prefer: return=representation` saat mengubah jurnal.
+Gunakan URL dasar HTTPS API Go dari `API_BASE_URL`. Kirim JSON dan tambahkan `Authorization: Bearer <access_token>` pada permintaan jurnal dan logout. URI MongoDB disimpan di konfigurasi privat server.
 
 | Method dan rute relatif | Input | Respons yang digunakan |
 |---|---|---|
-| POST `/auth/v1/token?grant_type=password` | email, password | Sesi berisi access_token, refresh_token dan informasi kedaluwarsa. |
-| POST `/auth/v1/token?grant_type=refresh_token` | refresh_token | Ganti pasangan token dan masa berlaku sebagai satu sesi. |
-| POST `/auth/v1/logout` | Sesi aktif | Akhiri sesi server jika tersedia dan bersihkan sesi perangkat. |
-| GET `/rest/v1/journal_entries` | Batas tahun dan urutan tanggal | Array JSON atau array kosong. Detail dibuka dari ID pada daftar aktif. |
-| POST `/rest/v1/journal_entries` | Enam field form | Array dengan tepat satu entri baru beserta ID. |
-| PATCH `/rest/v1/journal_entries?id=eq.{id}` | ID dan field yang diedit | Satu baris terbaru dengan ID yang sama. |
-| DELETE `/rest/v1/journal_entries?id=eq.{id}` | ID setelah konfirmasi | Satu baris dihapus dengan ID yang diminta. |
+| POST `/api/v1/auth/login` | `email`, `password` | `200`, sesi berisi `access_token`, `refresh_token` dan `expires_at`. |
+| POST `/api/v1/auth/refresh` | `refresh_token` | `200`, pasangan token baru dan `expires_at` untuk menggantikan sesi tersimpan. |
+| POST `/api/v1/auth/logout` | Sesi aktif | `204`, sesi dicabut di server dan aplikasi membersihkan sesi perangkat. |
+| GET `/api/v1/journal-entries?year=2026` | Tahun aktif | `200`, array entri akun aktif yang diurutkan menurut tanggal, atau array kosong. Detail dibuka dari ID pada daftar aktif. |
+| POST `/api/v1/journal-entries` | Enam field form | `201`, objek entri baru beserta ID. |
+| PATCH `/api/v1/journal-entries/{id}` | ID dan field yang diedit | `200`, objek entri terbaru dengan ID yang sama. |
+| DELETE `/api/v1/journal-entries/{id}` | ID setelah konfirmasi | `200`, objek berisi `id` yang dihapus. |
 
-**Contoh filter GET tahun 2026.** Kirim dua syarat pada kolom yang sama, termasuk batas awal dan tidak termasuk awal tahun berikutnya. Gunakan ekspresi `and` agar satu parameter tidak menimpa parameter lain.
+**Filter GET tahunan.** Untuk `year=2026`, API mengambil entri milik akun aktif dengan `entry_date >= 2026-01-01` dan `entry_date < 2027-01-01`. Kembalikan seluruh entri tahun tersebut, maksimal 366.
 
-```text
-select=*
-and=(entry_date.gte.2026-01-01,entry_date.lt.2027-01-01)
-order=entry_date.asc
-```
-
-**Contoh POST.** Untuk PATCH, contoh perubahan satu field adalah `{"mood":"tired"}`. Balasan mutasi yang terkonfirmasi memuat data dan metadata server dalam array. Berikut payload tambah untuk data demonstrasi.
+**Contoh POST.** Untuk PATCH, contoh perubahan satu field adalah `{"mood":"tired"}`. Balasan tambah atau ubah memuat enam field, ID, dan timestamp. Berikut payload tambah untuk data demonstrasi.
 
 ```json
 {
@@ -346,9 +339,8 @@ order=entry_date.asc
 }
 ```
 
-**Batas integrasi.** Bila batas balasan layanan lebih kecil dari jumlah data setahun, ambil halaman lanjutan secara stabil sampai lengkap. Jangan menghitung statistik dari data parsial. Dokumentasikan URL dan respons aktual yang sudah disamarkan pada laporan akhir.
+**Respons gagal.** Gunakan `400` untuk input tidak valid, `401` untuk kredensial atau sesi yang ditolak, `404` untuk entri yang tidak ada atau bukan milik akun aktif, dan `409` untuk bentrok tanggal. Sertakan kode kesalahan JSON yang stabil agar aplikasi dapat memilih pesan yang sesuai. Dokumentasikan URL dan respons aktual yang sudah disamarkan pada laporan akhir.
 
-**Acuan teknis.** [Supabase Auth](https://github.com/supabase/auth), [Data REST API](https://supabase.com/docs/guides/api), [API keys](https://supabase.com/docs/guides/getting-started/api-keys) dan [representasi hasil mutasi](https://docs.postgrest.org/en/stable/references/api/preferences.html).
 ---
 
 ## Kontrak modul dan sinkronisasi
@@ -386,7 +378,7 @@ Future<void> openDetail(String id)
 | Menunggu data | Indikator awal dan pesan memuat tahun. Jangan memperlakukan kegagalan GET sebagai tahun kosong. Saat refresh, tandai data lama jika ada. |
 | `synced` | Mutasi dan GET sukses. Pilih bulan hasil, tampilkan pesan sukses dan hitung ulang semua tampilan. |
 | `savedNeedsRefresh` | Mutasi terkonfirmasi, GET gagal. Tampilkan “Jurnal tersimpan. Muat ulang kalender.” Untuk hapus, sebut “Jurnal dihapus”. Ulangi GET saja. |
-| `rejected` | Validasi gagal, akses ditolak, tanggal ganda atau tidak ada baris terpengaruh. Pertahankan draf dan jelaskan masalah. Untuk data yang hilang, muat ulang. |
+| `rejected` | Validasi gagal, akses ditolak, tanggal ganda atau entri tidak ditemukan. Pertahankan draf dan jelaskan masalah. Untuk data yang hilang, muat ulang. |
 | `unknown` | Koneksi putus saat mutasi. Jangan mengulang otomatis. Periksa entri pada server sebelum menawarkan kirim ulang manual. |
 | Respons tertunda | Cocokkan identitas sesi, tahun dan nomor request. Abaikan hasil usang. Jangan membiarkan layar yang sudah ditutup melakukan navigasi atau setState. |
 
