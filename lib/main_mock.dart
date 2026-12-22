@@ -47,6 +47,7 @@ class PixelDayMockApp extends StatefulWidget {
     this.sessionController,
     this.journalDatabase,
     this.journalStore,
+    this.journalGatewayBuilder,
     this.confirmLogout,
   });
 
@@ -61,13 +62,15 @@ class PixelDayMockApp extends StatefulWidget {
   final SessionController? sessionController;
   final MockJournalDatabase? journalDatabase;
   final JournalStore? journalStore;
+  final JournalGateway Function(String userId)? journalGatewayBuilder;
   final Future<bool> Function(BuildContext context)? confirmLogout;
 
   @override
   State<PixelDayMockApp> createState() => _PixelDayMockAppState();
 }
 
-class _PixelDayMockAppState extends State<PixelDayMockApp> {
+class _PixelDayMockAppState extends State<PixelDayMockApp>
+    with WidgetsBindingObserver {
   late final AppNavigation _navigation;
   late final PeriodController _periodController;
   late final bool _ownsPeriodController;
@@ -83,6 +86,7 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _navigation = widget.navigation ?? AppNavigation();
     if (widget.periodController != null) {
       _periodController = widget.periodController!;
@@ -163,7 +167,9 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
     _boundUserId = userId;
     _boundSessionEpoch = epoch;
     try {
-      _journalStore.startSession(_journalDatabase.forAccount(userId));
+      final gatewayBuilder =
+          widget.journalGatewayBuilder ?? _journalDatabase.forAccount;
+      _journalStore.startSession(gatewayBuilder(userId));
       _journalStore.loadYear(_periodController.activeYear);
     } on JournalRejection {
       _journalStore.clear();
@@ -203,7 +209,15 @@ class _PixelDayMockAppState extends State<PixelDayMockApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _periodController.refreshToday();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sessionController.removeListener(_syncJournalWithSession);
     if (_ownsSessionController) {
       _sessionController.dispose();
