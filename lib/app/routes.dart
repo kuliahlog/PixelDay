@@ -72,6 +72,7 @@ class AppRoutes {
     this.editorBuilder,
     this.detailBuilder,
     this.aboutBuilder,
+    this.teamNames = const <String>[],
   });
 
   final AppNavigation navigation;
@@ -82,6 +83,7 @@ class AppRoutes {
   final Widget Function(BuildContext context, DetailRouteArgs args)?
   detailBuilder;
   final WidgetBuilder? aboutBuilder;
+  final List<String> teamNames;
 
   Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -118,7 +120,8 @@ class AppRoutes {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (context) =>
-              aboutBuilder?.call(context) ?? const _PlaceholderAboutPage(),
+              aboutBuilder?.call(context) ??
+              _PlaceholderAboutPage(teamNames: teamNames),
         );
       case AppRouteNames.shell:
       default:
@@ -260,7 +263,9 @@ class _PlaceholderDetailPage extends StatelessWidget {
 }
 
 class _PlaceholderAboutPage extends StatelessWidget {
-  const _PlaceholderAboutPage();
+  const _PlaceholderAboutPage({this.teamNames = const <String>[]});
+
+  final List<String> teamNames;
 
   @override
   Widget build(BuildContext context) {
@@ -284,6 +289,10 @@ class _PlaceholderAboutPage extends StatelessWidget {
                   const Text(
                     'Halaman sementara. Konten akhir akan diisi pada FE11.',
                   ),
+                  if (teamNames.isNotEmpty) ...[
+                    const SizedBox(height: PixelDaySpacing.sm),
+                    Text('Tim pembuat: ${teamNames.join(', ')}'),
+                  ],
                 ],
               ),
             ),
