@@ -42,11 +42,19 @@ class ConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.all(PixelDaySpacing.lg),
-      title: Text(title),
-      content: Text(message),
+      title: Text(title, style: textTheme.titleLarge),
+      content: Text(message, style: textTheme.bodyLarge),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        PixelDaySpacing.lg,
+        0,
+        PixelDaySpacing.lg,
+        PixelDaySpacing.lg,
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
@@ -66,4 +74,3 @@ class ConfirmDialog extends StatelessWidget {
     );
   }
 }
-

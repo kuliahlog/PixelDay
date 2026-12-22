@@ -15,7 +15,8 @@ class MonthGrid extends StatelessWidget {
     required this.onDayTap,
   });
 
-  static const double _minGridWidth = 7 * 48 + 6 * PixelDaySpacing.xs;
+  static const double _cellGap = 6.0;
+  static const double _minGridWidth = 7 * 48 + 6 * _cellGap;
 
   final int year;
   final int month;
@@ -36,27 +37,31 @@ class MonthGrid extends StatelessWidget {
             for (var col = 0; col < weekdayLabels.length; col++) ...[
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: PixelDaySpacing.xs),
+                  padding: const EdgeInsets.only(bottom: PixelDaySpacing.sm),
                   child: Text(
                     weekdayLabels[col],
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: PixelDayColors.textSecondary,
+                    ),
                   ),
                 ),
               ),
-              if (col < 6) const SizedBox(width: PixelDaySpacing.xs),
+              if (col < 6) const SizedBox(width: _cellGap),
             ],
           ],
         ),
         for (var row = 0; row < rowCount; row++) ...[
-          if (row > 0) const SizedBox(height: PixelDaySpacing.xs),
+          if (row > 0) const SizedBox(height: _cellGap),
           Row(
             children: [
               for (var col = 0; col < 7; col++) ...[
                 Expanded(
                   child: _buildCell(cells[row * 7 + col]),
                 ),
-                if (col < 6) const SizedBox(width: PixelDaySpacing.xs),
+                if (col < 6) const SizedBox(width: _cellGap),
               ],
             ],
           ),
@@ -97,4 +102,3 @@ class MonthGrid extends StatelessWidget {
     );
   }
 }
-

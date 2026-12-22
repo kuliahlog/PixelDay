@@ -225,62 +225,86 @@ class _JournalDetailState extends State<JournalDetail> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
-          child: Padding(
-            padding: const EdgeInsets.all(PixelDaySpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  formatIndonesianDate(entry.entryDate),
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: PixelDaySpacing.sm),
-                Wrap(
-                  spacing: PixelDaySpacing.sm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                color: mood.color,
+                padding: const EdgeInsets.all(PixelDaySpacing.lg),
+                child: Wrap(
+                  spacing: PixelDaySpacing.md,
                   runSpacing: PixelDaySpacing.sm,
+                  alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          formatIndonesianDate(entry.entryDate),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: PixelDayColors.textPrimary.withValues(
+                                  alpha: 0.78,
+                                ),
+                              ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          mood.label,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(color: PixelDayColors.textPrimary),
+                        ),
+                      ],
+                    ),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: PixelDaySpacing.md,
-                        vertical: PixelDaySpacing.xs,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: mood.color,
+                        color: PixelDayColors.surface.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(
-                          PixelDayRadius.pixel,
+                          PixelDayRadius.pixel * 2,
                         ),
                       ),
                       child: Text(
                         '${mood.emoji} ${mood.marker}',
                         style: const TextStyle(
                           color: PixelDayColors.textPrimary,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
                         ),
                       ),
                     ),
-                    Text(
-                      mood.label,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
                   ],
                 ),
-                const SizedBox(height: PixelDaySpacing.lg),
-                Text(
-                  entry.title,
-                  style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.title,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: PixelDaySpacing.md),
+                    Text(
+                      entry.body,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: PixelDaySpacing.xl),
+                    const Divider(),
+                    const SizedBox(height: PixelDaySpacing.lg),
+                    _DetailMetaRow(label: 'Aktivitas', value: entry.activity),
+                    const SizedBox(height: PixelDaySpacing.md),
+                    _DetailEnergyRow(energy: entry.energy),
+                  ],
                 ),
-                const SizedBox(height: PixelDaySpacing.md),
-                Text(
-                  entry.body,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: PixelDaySpacing.lg),
-                _DetailMetaRow(label: 'Aktivitas', value: entry.activity),
-                const SizedBox(height: PixelDaySpacing.sm),
-                _DetailMetaRow(label: 'Energi', value: '${entry.energy} / 5'),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         if (_errorMessage != null) ...[
@@ -288,8 +312,11 @@ class _JournalDetailState extends State<JournalDetail> {
           Container(
             padding: const EdgeInsets.all(PixelDaySpacing.md),
             decoration: BoxDecoration(
-              color: PixelDayColors.emptyCell,
-              borderRadius: BorderRadius.circular(PixelDayRadius.pixel),
+              color: PixelDayColors.errorSoft,
+              borderRadius: BorderRadius.circular(PixelDayRadius.control),
+              border: Border.all(
+                color: PixelDayColors.error.withValues(alpha: 0.25),
+              ),
             ),
             child: Semantics(
               liveRegion: true,
@@ -308,29 +335,31 @@ class _JournalDetailState extends State<JournalDetail> {
           spacing: PixelDaySpacing.sm,
           runSpacing: PixelDaySpacing.sm,
           children: [
-            OutlinedButton(
+            OutlinedButton.icon(
               onPressed: isSaving
                   ? null
                   : () {
                       widget.onEdit(entry.entryDate, id: entry.id);
                     },
-              child: const Text('Ubah'),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Ubah'),
             ),
-            FilledButton(
+            FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: PixelDayColors.error,
                 foregroundColor: PixelDayColors.onPrimary,
               ),
               onPressed: isSaving ? null : () => _handleDelete(entry),
-              child: isSaving
+              icon: isSaving
                   ? const SizedBox.square(
-                      dimension: 20,
+                      dimension: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: PixelDayColors.onPrimary,
                       ),
                     )
-                  : const Text('Hapus'),
+                  : const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const Text('Hapus'),
             ),
           ],
         ),
@@ -379,11 +408,63 @@ class _DetailMetaRow extends StatelessWidget {
       children: [
         Text(
           '$label:',
-          style: Theme.of(context).textTheme.labelLarge,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: PixelDayColors.textSecondary,
+          ),
         ),
         Text(
           value,
           style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ],
+    );
+  }
+}
+
+class _DetailEnergyRow extends StatelessWidget {
+  const _DetailEnergyRow({required this.energy});
+
+  final int energy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: PixelDaySpacing.sm,
+      runSpacing: PixelDaySpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          'Energi:',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: PixelDayColors.textSecondary,
+          ),
+        ),
+        ExcludeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 1; i <= 5; i++) ...[
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: i <= energy
+                        ? PixelDayColors.primary
+                        : PixelDayColors.emptyCell,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                if (i < 5) const SizedBox(width: 4),
+              ],
+            ],
+          ),
+        ),
+        Text(
+          '$energy / 5',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ],
     );

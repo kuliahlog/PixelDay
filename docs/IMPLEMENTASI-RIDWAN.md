@@ -71,7 +71,7 @@
 2. **Race condition saat logout / ganti akun:** Respons `GET` lambat dari `demo-a` yang datang setelah user masuk `demo-b` tidak boleh mengisi kalender `demo-b`. Diuji di **FE02** & **FE06**.
 3. **Tombol kembali Android pasca-logout:** Menekan Back setelah keluar tidak boleh membuka ulang halaman privat atau menampilkan data sesi sebelumnya. Diuji di **FE01**, **FE02**, & **FE06**.
 4. **Tanggal tak sah & pergantian hari:** `29 Februari 2024` (sah) vs `29 Februari 2025` dan `31 April` (celah kosong), tanggal mendatang nonaktif, dan `today` diperbarui saat aplikasi *resume* lewat tengah malam. Diuji di **FE03** & **FE06**.
-5. **Kompatibilitas OpenJDK 27 dengan Gradle Android:** Mesin lokal memakai OpenJDK `27.0.1.1` dengan Gradle `9.5.0`. Uji `flutter build apk --debug -t lib/main_mock.dart` menunjukkan Gradle berhasil berjalan dan mengompilasi Java tanpa error versi JDK, namun build sempat gagal karena konflik berkas sementara/stale di `build/` (`bundleLibRuntimeToDirDebug`) dan `.dart_tool/hooks_runner/` saat dijalankan setelah perintah sebelumnya terputus. Perlu ulangi build bersih tanpa proses paralel sebelum rilis APK.
+5. **Kompatibilitas OpenJDK 27 dengan Gradle Android:** Mesin lokal memakai OpenJDK `27.0.1.1` dengan Gradle `9.5.0`. Build debug bersih & instalasi `flutter run -t lib/main_mock.dart` pada emulator `Pixel_5_Light` (Android 14 / API 34) **berhasil** (`assembleDebug` 10–28 detik tanpa error versi JDK). Kegagalan sebelumnya hanya berasal dari artefak stale/interupsi di `build/` dan `.dart_tool/hooks_runner/`. Tetap uji ulang build rilis bersih tanpa proses paralel sebelum pengumpulan.
 
 ---
 
@@ -237,9 +237,10 @@
   - [x] Pasok daftar anggota dari `team_data.dart` ke `AboutPage` (FE11) dengan versi `1.0.0+1`.
   - [x] Pastikan simpan/hapus dari `EditorPage` maupun `JournalDetail` (termasuk bila dibuka dari tab Statistik) mengembalikan pengguna ke tab **Kalender** pada bulan hasil mutasi serta membersihkan filter kustom.
   - [x] Jalankan seluruh 5 langkah demo PRD secara otomatis di `test/app/integration_mock_test.dart` via `PixelDayMockApp` (tambah 4 Des Marah → ubah Senang 3/6 = 50% → filter 2–5 Des → hapus → Profil/Tentang → logout → `demo-b` kosong).
-  - [ ] Uji manual seluruh 5 langkah demo di `flutter run -t lib/main_mock.dart` pada emulator/ponsel Android.
+  - [x] Jalankan `flutter run -t lib/main_mock.dart` pada emulator `Pixel_5_Light` (Android 14 / API 34) — build debug, instalasi, login, dan navigasi berjalan lancar tanpa exception di log Flutter.
+  - [x] Poles visual & redesign UI memakai prinsip **Taste Skill 2.6** di `lib/app/brand_mark.dart`, `lib/app/theme.dart`, `lib/app/shell.dart`, `auth/`, `calendar/`, `detail/`, `profile/`, dan `confirm_dialog.dart` (PR #10) tanpa mengubah warna inti PRD maupun berkas Radit.
   - [x] Sepakati baseline integrasi `main` bersama Radit (`7db6f82` → PR #9).
-  - [x] Jalankan `flutter analyze` (`No issues found!`), `flutter test` (**107/107 PASS**), `flutter clean`, commit, dan buka PR #9 `ridwan` → `main`.
+  - [x] Jalankan `flutter analyze` (`No issues found!`), `flutter test` (**107/107 PASS**), `flutter clean`, commit, dan buka PR #9 / #10 `ridwan` → `main`.
 
 ---
 

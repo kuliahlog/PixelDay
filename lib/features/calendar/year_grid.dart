@@ -17,9 +17,9 @@ class YearGrid extends StatelessWidget {
     this.isLoading = false,
   });
 
-  static const double _monthLabelWidth = 56;
+  static const double _monthLabelWidth = 52;
   static const double _pixelSize = 18;
-  static const double _pixelGap = 3;
+  static const double _pixelGap = 4;
 
   final int year;
   final DateTime today;
@@ -51,10 +51,14 @@ class YearGrid extends StatelessWidget {
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
-                  child: Text(
-                    '$year',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
+                  child: Center(
+                    child: Text(
+                      '$year',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -65,6 +69,8 @@ class YearGrid extends StatelessWidget {
               ],
             ),
             const SizedBox(height: PixelDaySpacing.sm),
+            const Divider(),
+            const SizedBox(height: PixelDaySpacing.md),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -96,7 +102,14 @@ class YearGrid extends StatelessWidget {
                                 child: Text(
                                   '$day',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 10),
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500,
+                                    color: PixelDayColors.textSecondary,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
                               ),
                               if (day < 31) const SizedBox(width: _pixelGap),
@@ -148,7 +161,7 @@ class YearGrid extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: disabled
-                    ? PixelDayColors.textPrimary.withValues(alpha: 0.4)
+                    ? PixelDayColors.textSecondary.withValues(alpha: 0.4)
                     : PixelDayColors.textPrimary,
               ),
             ),
@@ -170,12 +183,26 @@ class YearGrid extends StatelessWidget {
     final mood = entry == null ? null : MoodStyle.fromCode(entry.mood);
 
     final Color color;
+    final BoxBorder? border;
     if (mood != null) {
       color = mood.color;
+      border = isToday
+          ? Border.all(color: PixelDayColors.primary, width: 1.5)
+          : Border.all(
+              color: PixelDayColors.textPrimary.withValues(alpha: 0.06),
+              width: 0.75,
+            );
     } else if (isFuture) {
       color = PixelDayColors.background;
+      border = Border.all(
+        color: PixelDayColors.border.withValues(alpha: 0.7),
+        width: 0.75,
+      );
     } else {
       color = PixelDayColors.emptyCell;
+      border = isToday
+          ? Border.all(color: PixelDayColors.primary, width: 1.5)
+          : null;
     }
 
     return Container(
@@ -184,12 +211,9 @@ class YearGrid extends StatelessWidget {
       height: _pixelSize,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(3),
-        border: isToday
-            ? Border.all(color: PixelDayColors.primary, width: 1.5)
-            : null,
+        borderRadius: BorderRadius.circular(4),
+        border: border,
       ),
     );
   }
 }
-

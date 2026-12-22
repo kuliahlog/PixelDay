@@ -146,6 +146,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           SegmentedButton<CalendarViewMode>(
+                            showSelectedIcon: false,
                             segments: const [
                               ButtonSegment(
                                 value: CalendarViewMode.month,
@@ -160,7 +161,7 @@ class _CalendarPageState extends State<CalendarPage> {
                             onSelectionChanged: (selection) =>
                                 _handleModeChanged(selection.first),
                           ),
-                          FilledButton(
+                          FilledButton.icon(
                             onPressed: () {
                               if (todayEntry != null) {
                                 widget.openDetail(todayEntry.id);
@@ -168,7 +169,13 @@ class _CalendarPageState extends State<CalendarPage> {
                                 widget.openEditor(period.todayIso);
                               }
                             },
-                            child: Text(
+                            icon: Icon(
+                              todayEntry != null
+                                  ? Icons.visibility_outlined
+                                  : Icons.edit_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
                               todayEntry != null
                                   ? 'Lihat hari ini'
                                   : 'Catat hari ini',
@@ -176,32 +183,20 @@ class _CalendarPageState extends State<CalendarPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: PixelDaySpacing.md),
+                      const SizedBox(height: PixelDaySpacing.lg),
                       if (isWide)
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(flex: 3, child: mainContent),
                             const SizedBox(width: PixelDaySpacing.lg),
-                            const Expanded(
-                              child: Card(
-                                child: Padding(
-                                  padding: EdgeInsets.all(PixelDaySpacing.lg),
-                                  child: MoodLegend(),
-                                ),
-                              ),
-                            ),
+                            const Expanded(child: _LegendCard()),
                           ],
                         )
                       else ...[
                         mainContent,
                         const SizedBox(height: PixelDaySpacing.md),
-                        const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(PixelDaySpacing.lg),
-                            child: MoodLegend(),
-                          ),
-                        ),
+                        const _LegendCard(),
                       ],
                     ],
                   ),
@@ -254,53 +249,90 @@ class _CalendarPageState extends State<CalendarPage> {
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(PixelDaySpacing.md),
-            child: MonthPicker(
-              period: period,
-              onChanged: (year, month) => _ensureYearLoaded(year),
+            padding: const EdgeInsets.all(PixelDaySpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MonthPicker(
+                  period: period,
+                  onChanged: (year, month) => _ensureYearLoaded(year),
+                ),
+                if (!isLoading && !isFailed) ...[
+                  const SizedBox(height: PixelDaySpacing.md),
+                  const Divider(),
+                  const SizedBox(height: PixelDaySpacing.md),
+                  MonthGrid(
+                    year: period.activeYear,
+                    month: period.activeMonth,
+                    today: period.today,
+                    entryByDate: store.byDate,
+                    onDayTap: _handleDayTap,
+                  ),
+                ],
+              ],
             ),
           ),
         ),
-        const SizedBox(height: PixelDaySpacing.md),
-        if (isLoading)
+        if (isLoading) ...[
+          const SizedBox(height: PixelDaySpacing.md),
           const StatePanel(
             message: 'Memuat jurnal…',
             loading: true,
-          )
-        else if (isFailed)
+          ),
+        ] else if (isFailed) ...[
+          const SizedBox(height: PixelDaySpacing.md),
           StatePanel(
             message: 'Gagal memuat data jurnal.',
             actionLabel: 'Coba lagi',
             onAction: store.retry,
-          )
-        else ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(PixelDaySpacing.md),
-              child: MonthGrid(
-                year: period.activeYear,
-                month: period.activeMonth,
-                today: period.today,
-                entryByDate: store.byDate,
-                onDayTap: _handleDayTap,
+          ),
+        ] else if (!hasEntriesInActiveMonth) ...[
+          const SizedBox(height: PixelDaySpacing.md),
+          Container(
+            padding: const EdgeInsets.all(PixelDaySpacing.lg),
+            decoration: BoxDecoration(
+              color: PixelDayColors.primarySoft,
+              borderRadius: BorderRadius.circular(PixelDayRadius.card),
+              border: Border.all(color: PixelDayColors.border),
+            ),
+            child: const Text(
+              'Belum ada cerita bulan ini. Pilih tanggal untuk mulai menulis.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: PixelDayColors.textPrimary,
+                fontSize: 14,
+                height: 1.45,
               ),
             ),
           ),
-          if (!hasEntriesInActiveMonth) ...[
-            const SizedBox(height: PixelDaySpacing.md),
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(PixelDaySpacing.lg),
-                child: Text(
-                  'Belum ada cerita bulan ini. Pilih tanggal untuk mulai menulis.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ],
         ],
       ],
     );
   }
 }
 
+class _LegendCard extends StatelessWidget {
+  const _LegendCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(PixelDaySpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Suasana hati',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: PixelDayColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: PixelDaySpacing.md),
+            const MoodLegend(),
+          ],
+        ),
+      ),
+    );
+  }
+}
