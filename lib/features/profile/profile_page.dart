@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/features/profile/member_card.dart';
 import 'package:pixelday/features/profile/team_data.dart';
@@ -48,26 +49,28 @@ class ProfilePage extends StatelessWidget {
               ],
               const SizedBox(height: PixelDaySpacing.xl),
               Wrap(
-                spacing: PixelDaySpacing.sm,
+                spacing: PixelDaySpacing.md,
                 runSpacing: PixelDaySpacing.sm,
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      openAbout();
-                    },
-                    icon: const Icon(Icons.info_outline_rounded, size: 18),
-                    label: const Text('Tentang PixelDay'),
-                  ),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: PixelDayColors.error,
-                      foregroundColor: PixelDayColors.onPrimary,
+                  PixelShadowBox(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        openAbout();
+                      },
+                      child: const Text('Tentang PixelDay'),
                     ),
-                    onPressed: () {
-                      onLogout();
-                    },
-                    icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: const Text('Keluar'),
+                  ),
+                  PixelShadowBox(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: PixelDayColors.error,
+                        foregroundColor: PixelDayColors.onPrimary,
+                      ),
+                      onPressed: () {
+                        onLogout();
+                      },
+                      child: const Text('Keluar'),
+                    ),
                   ),
                 ],
               ),

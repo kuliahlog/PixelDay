@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/shared/mood/mood_style.dart';
 
@@ -19,10 +20,7 @@ class MoodPicker extends StatelessWidget {
           Builder(
             builder: (context) {
               final selected = mood.code == value;
-              final emoji = Text(
-                mood.emoji,
-                style: const TextStyle(fontSize: 28),
-              );
+              final icon = PixelMoodIcon(moodCode: mood.code, size: 36);
               return Semantics(
                 selected: selected,
                 child: OutlinedButton(
@@ -39,11 +37,15 @@ class MoodPicker extends StatelessWidget {
                       vertical: 8,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(
+                        PixelDayRadius.pixelControl,
+                      ),
                     ),
                     side: BorderSide(
-                      width: selected ? 2 : 1,
-                      color: selected ? PixelDayColors.primary : mood.color,
+                      width: 2,
+                      color: selected
+                          ? PixelDayColors.primary
+                          : PixelDayColors.pixelBorder,
                     ),
                   ),
                   onPressed: () => onChanged(mood.code),
@@ -59,16 +61,28 @@ class MoodPicker extends StatelessWidget {
                                   scale: 1 + 0.18 * (1 - (2 * t - 1).abs()),
                                   child: child,
                                 ),
-                                child: emoji,
+                                child: icon,
                               )
-                            : emoji,
+                            : icon,
                       ),
+                      const SizedBox(height: 4),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (selected)
-                            const Icon(Icons.check_circle, size: 16),
-                          Flexible(child: Text(mood.label)),
+                          if (selected) ...[
+                            const Icon(Icons.check_circle, size: 15),
+                            const SizedBox(width: 3),
+                          ],
+                          Flexible(
+                            child: Text(
+                              mood.label,
+                              style: const TextStyle(
+                                fontFamily: PixelDayFonts.display,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ],

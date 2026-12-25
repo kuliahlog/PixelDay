@@ -42,6 +42,7 @@ class MonthGrid extends StatelessWidget {
                     weekdayLabels[col],
                     textAlign: TextAlign.center,
                     style: const TextStyle(
+                      fontFamily: PixelDayFonts.display,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: PixelDayColors.textSecondary,

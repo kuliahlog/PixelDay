@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 
 /// Menampilkan dialog konfirmasi bersama.
@@ -47,8 +48,12 @@ class ConfirmDialog extends StatelessWidget {
     return AlertDialog(
       scrollable: true,
       insetPadding: const EdgeInsets.all(PixelDaySpacing.lg),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PixelDayRadius.pixelCard),
+        side: const BorderSide(color: PixelDayColors.pixelBorder, width: 2),
+      ),
       title: Text(title, style: textTheme.titleLarge),
-      content: Text(message, style: textTheme.bodyLarge),
+      content: Text(message, style: textTheme.bodyMedium?.copyWith(fontSize: 15)),
       actionsPadding: const EdgeInsets.fromLTRB(
         PixelDaySpacing.lg,
         0,
@@ -56,19 +61,25 @@ class ConfirmDialog extends StatelessWidget {
         PixelDaySpacing.lg,
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(cancelLabel),
+        PixelShadowBox(
+          shadowOffset: const Offset(0, 2),
+          child: OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(cancelLabel),
+          ),
         ),
-        FilledButton(
-          style: destructive
-              ? FilledButton.styleFrom(
-                  backgroundColor: PixelDayColors.error,
-                  foregroundColor: PixelDayColors.onPrimary,
-                )
-              : null,
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(confirmLabel),
+        PixelShadowBox(
+          shadowOffset: const Offset(0, 2),
+          child: FilledButton(
+            style: destructive
+                ? FilledButton.styleFrom(
+                    backgroundColor: PixelDayColors.error,
+                    foregroundColor: PixelDayColors.onPrimary,
+                  )
+                : null,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(confirmLabel),
+          ),
         ),
       ],
     );

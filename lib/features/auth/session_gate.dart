@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pixelday/app/brand_mark.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/features/auth/login_page.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
+import 'package:pixelday/shared/mood/mood_style.dart';
 
 class SessionGate extends StatefulWidget {
   const SessionGate({
@@ -51,7 +52,6 @@ class _SessionGateState extends State<SessionGate> {
               message:
                   widget.controller.feedbackMessage ??
                   'Terjadi gangguan saat memeriksa sesi.',
-              isNetwork: widget.controller.status == SessionStatus.networkError,
               onRetry: isLogoutCleanupError
                   ? widget.controller.signOut
                   : widget.controller.restore,
@@ -72,34 +72,103 @@ class _SessionCheckingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final moods = MoodStyle.values;
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(PixelDaySpacing.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const PixelDayBrandMark(pixelSize: 20, spacing: 6),
-                const SizedBox(height: PixelDaySpacing.lg),
-                Text('PixelDay', style: textTheme.headlineMedium),
-                const SizedBox(height: PixelDaySpacing.xs),
-                Text(
-                  'Satu hari, satu warna, satu cerita.',
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyMedium,
+        child: Stack(
+          children: [
+            ExcludeSemantics(
+              child: IgnorePointer(
+                child: Stack(
+                  children: [
+                    _DecorPixel(top: 72, left: 32, color: moods[0].color),
+                    _DecorPixel(top: 96, right: 42, color: moods[1].color),
+                    _DecorPixel(top: 176, left: 60, color: moods[2].color),
+                    _DecorPixel(top: 168, right: 72, color: moods[4].color),
+                    _DecorPixel(bottom: 184, left: 42, color: moods[3].color),
+                    _DecorPixel(bottom: 204, right: 56, color: moods[0].color),
+                    _DecorPixel(bottom: 132, right: 36, color: moods[2].color),
+                  ],
                 ),
-                const SizedBox(height: PixelDaySpacing.xl),
-                const SizedBox.square(
-                  dimension: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.2),
-                ),
-                const SizedBox(height: PixelDaySpacing.md),
-                Text('Memeriksa sesi...', style: textTheme.bodyMedium),
-              ],
+              ),
             ),
-          ),
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(PixelDaySpacing.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const PixelCalendarLogo(size: 96),
+                    const SizedBox(height: PixelDaySpacing.xl),
+                    const Text(
+                      'PixelDay',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: PixelDayFonts.display,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                        color: PixelDayColors.textPrimary,
+                        shadows: [
+                          Shadow(
+                            color: PixelDayColors.pixelShadow,
+                            offset: Offset(2, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: PixelDaySpacing.sm),
+                    Text(
+                      'Satu hari, satu warna, satu cerita.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 56),
+                    const PixelLoadingBar(),
+                    const SizedBox(height: PixelDaySpacing.md),
+                    Text(
+                      'Memeriksa sesi...',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DecorPixel extends StatelessWidget {
+  const _DecorPixel({
+    required this.color,
+    this.top,
+    this.bottom,
+    this.left,
+    this.right,
+  });
+
+  final Color color;
+  final double? top;
+  final double? bottom;
+  final double? left;
+  final double? right;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: top,
+      bottom: bottom,
+      left: left,
+      right: right,
+      child: Container(
+        width: 16,
+        height: 16,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(PixelDayRadius.yearPixel),
         ),
       ),
     );
@@ -110,14 +179,12 @@ class _SessionErrorView extends StatelessWidget {
   const _SessionErrorView({
     required this.title,
     required this.message,
-    required this.isNetwork,
     required this.onRetry,
     required this.onReauthenticate,
   });
 
   final String title;
   final String message;
-  final bool isNetwork;
   final Future<void> Function() onRetry;
   final Future<void> Function() onReauthenticate;
 
@@ -133,66 +200,77 @@ class _SessionErrorView extends StatelessWidget {
               constraints: const BoxConstraints(
                 maxWidth: PixelDayBreakpoints.maxFormWidth,
               ),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(PixelDaySpacing.xl),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
-                        child: Container(
+              child: PixelCard(
+                padding: const EdgeInsets.all(PixelDaySpacing.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        'assets/illustrations/error_cloud.png',
+                        width: 112,
+                        height: 112,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.none,
+                        errorBuilder: (_, _, _) => Container(
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
                             color: PixelDayColors.errorSoft,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(
+                              PixelDayRadius.pixelControl,
+                            ),
+                            border: Border.all(
+                              color: PixelDayColors.error,
+                              width: 2,
+                            ),
                           ),
-                          child: Icon(
-                            isNetwork
-                                ? Icons.cloud_off_rounded
-                                : Icons.error_outline_rounded,
+                          child: const Icon(
+                            Icons.cloud_off_rounded,
                             color: PixelDayColors.error,
                           ),
                         ),
                       ),
-                      const SizedBox(height: PixelDaySpacing.lg),
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: PixelDaySpacing.lg),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: PixelDaySpacing.sm),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: PixelDayColors.error,
+                        height: 1.45,
                       ),
-                      const SizedBox(height: PixelDaySpacing.sm),
-                      Text(
-                        message,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: PixelDayColors.error,
-                          height: 1.45,
-                        ),
-                      ),
-                      const SizedBox(height: PixelDaySpacing.xl),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: PixelDaySpacing.sm,
-                        runSpacing: PixelDaySpacing.sm,
-                        children: [
-                          FilledButton(
+                    ),
+                    const SizedBox(height: PixelDaySpacing.xl),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: PixelDaySpacing.sm,
+                      runSpacing: PixelDaySpacing.sm,
+                      children: [
+                        PixelShadowBox(
+                          child: FilledButton(
                             onPressed: () {
                               onRetry();
                             },
                             child: const Text('Coba lagi'),
                           ),
-                          OutlinedButton(
-                            onPressed: () {
-                              onReauthenticate();
-                            },
-                            child: const Text('Masuk ulang'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {
+                            onReauthenticate();
+                          },
+                          child: const Text('Masuk ulang'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),

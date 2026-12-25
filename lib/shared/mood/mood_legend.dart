@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/shared/mood/mood_style.dart';
 
@@ -8,7 +9,7 @@ class MoodLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: PixelDaySpacing.lg,
+      spacing: PixelDaySpacing.md,
       runSpacing: PixelDaySpacing.sm,
       children: [
         for (final mood in MoodStyle.values)
@@ -19,26 +20,18 @@ class MoodLegend extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(PixelDaySpacing.xs),
-                  constraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
-                  ),
-                  decoration: BoxDecoration(
-                    color: mood.color,
-                    borderRadius: BorderRadius.circular(PixelDayRadius.pixel),
-                  ),
-                  child: Text(
-                    mood.marker,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: PixelDayColors.textPrimary,
-                      fontWeight: FontWeight.bold,
-                    ),
+                PixelMoodIcon(moodCode: mood.code, size: 28),
+                const SizedBox(width: 6),
+                Text(
+                  mood.marker,
+                  style: const TextStyle(
+                    fontFamily: PixelDayFonts.display,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: PixelDayColors.textPrimary,
                   ),
                 ),
-                const SizedBox(width: PixelDaySpacing.sm),
+                const SizedBox(width: 4),
                 Flexible(child: Text(mood.label)),
               ],
             ),
