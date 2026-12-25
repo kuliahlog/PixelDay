@@ -17,9 +17,7 @@ class SessionController extends ChangeNotifier {
     this.onClearSessionData,
   });
 
-  static final RegExp _emailPattern = RegExp(
-    r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-  );
+  static final RegExp _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   final AuthGateway _authGateway;
   final SessionStorage _sessionStorage;
@@ -32,6 +30,15 @@ class SessionController extends ChangeNotifier {
   bool _pendingLogoutCleanup = false;
   int _sessionEpoch = 0;
   Future<void>? _activeRestore;
+  Future<bool>? _activeRefresh;
+  Future<void> _storageQueue = Future.value();
+
+  // A logout must erase even a write already in flight.
+  Future<void> _enqueue(Future<void> Function() action) {
+    final next = _storageQueue.then((_) => action());
+    _storageQueue = next.catchError((Object _) {});
+    return next;
+  }
 
   SessionStatus get status => _status;
 
@@ -72,6 +79,7 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> restore() {
+    if (_pendingLogoutCleanup) return signOut();
     if (_activeRestore != null) {
       return _activeRestore!;
     }
@@ -123,6 +131,11 @@ class SessionController extends ChangeNotifier {
     }
 
     if (result.isSuccess) {
+      if (result.session!.refreshToken != null &&
+          !await _save(result.session!, epoch)) {
+        if (epoch == _sessionEpoch) notifyListeners();
+        return;
+      }
       _session = result.session;
       _status = SessionStatus.authenticated;
       _feedbackMessage = null;
@@ -146,6 +159,49 @@ class SessionController extends ChangeNotifier {
     _status = SessionStatus.unauthenticated;
     _feedbackMessage = result.message;
     notifyListeners();
+  }
+
+  Future<bool> _save(AuthSession next, int epoch) async {
+    try {
+      await _enqueue(() => _sessionStorage.save(next));
+      return epoch == _sessionEpoch;
+    } catch (_) {
+      if (epoch == _sessionEpoch) {
+        _session = null;
+        _status = SessionStatus.storageError;
+        _feedbackMessage = 'Gagal menyimpan sesi lokal.';
+        onClearSessionData?.call();
+      }
+      return false;
+    }
+  }
+
+  Future<bool> renew(AuthSession previous) {
+    if (!identical(previous, _session)) return Future.value(false);
+    final epoch = _sessionEpoch;
+    return _activeRefresh ??= _renew(previous, epoch).whenComplete(() {
+      if (epoch == _sessionEpoch) _activeRefresh = null;
+    });
+  }
+
+  Future<bool> _renew(AuthSession previous, int epoch) async {
+    final token = previous.refreshToken;
+    if (token == null) return false;
+    final result = await _authGateway.restoreSession(sessionId: token);
+    if (!isCurrentSession(epoch, previous.userId)) return false;
+    if (result.failureKind == AuthFailureKind.networkUnavailable) return false;
+    final next = result.session;
+    if (next == null || next.userId != previous.userId) {
+      await clearAndReauthenticate();
+      return false;
+    }
+    if (!await _save(next, epoch)) {
+      if (epoch == _sessionEpoch) notifyListeners();
+      return false;
+    }
+    _session = next;
+    notifyListeners();
+    return true;
   }
 
   Future<bool> signIn(String email, String password) async {
@@ -186,21 +242,7 @@ class SessionController extends ChangeNotifier {
       }
 
       final nextSession = result.session!;
-      try {
-        await _sessionStorage.writeSessionId(nextSession.userId);
-      } catch (_) {
-        if (epoch != _sessionEpoch) {
-          return false;
-        }
-        _session = null;
-        _status = SessionStatus.storageError;
-        _feedbackMessage = 'Gagal menyimpan sesi lokal.';
-        return false;
-      }
-
-      if (epoch != _sessionEpoch) {
-        return false;
-      }
+      if (!await _save(nextSession, epoch)) return false;
 
       if (_session != null && _session!.userId != nextSession.userId) {
         onClearSessionData?.call();
@@ -221,6 +263,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> signOut() async {
     final previousSession = _session;
+    _activeRefresh = null;
     _sessionEpoch++;
     _isBusy = false;
     _session = null;
@@ -236,8 +279,7 @@ class SessionController extends ChangeNotifier {
       await _scrubStorageFallback();
       _pendingLogoutCleanup = true;
       _status = SessionStatus.storageError;
-      _feedbackMessage =
-          'Gagal menghapus sesi lokal dari perangkat. Coba lagi atau masuk ulang.';
+      _feedbackMessage = 'Gagal menghapus sesi lokal dari perangkat. Coba lagi atau masuk ulang.';
     }
     notifyListeners();
 
@@ -249,6 +291,7 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> clearAndReauthenticate() async {
+    _activeRefresh = null;
     _sessionEpoch++;
     _isBusy = false;
     _session = null;
@@ -264,15 +307,14 @@ class SessionController extends ChangeNotifier {
     } else {
       _pendingLogoutCleanup = true;
       _status = SessionStatus.storageError;
-      _feedbackMessage =
-          'Gagal menghapus sesi lokal dari perangkat. Coba lagi atau masuk ulang.';
+      _feedbackMessage = 'Gagal menghapus sesi lokal dari perangkat. Coba lagi atau masuk ulang.';
     }
     notifyListeners();
   }
 
   Future<bool> _clearStorageStrictly() async {
     try {
-      await _sessionStorage.clearSessionId();
+      await _enqueue(_sessionStorage.clearSessionId);
       return true;
     } catch (_) {
       return false;
@@ -281,7 +323,7 @@ class SessionController extends ChangeNotifier {
 
   Future<bool> _scrubStorageFallback() async {
     try {
-      await _sessionStorage.writeSessionId('');
+      await _enqueue(() => _sessionStorage.writeSessionId(''));
       return true;
     } catch (_) {
       return false;
@@ -293,5 +335,12 @@ class SessionController extends ChangeNotifier {
     if (!cleared) {
       await _scrubStorageFallback();
     }
+  }
+
+  @override
+  void dispose() {
+    _sessionEpoch++;
+    _session = null;
+    super.dispose();
   }
 }

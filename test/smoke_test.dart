@@ -1,11 +1,52 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:pixelday/features/auth/login_page.dart';
+import 'package:pixelday/features/auth/session_storage.dart';
+import 'package:pixelday/features/auth/auth_gateway.dart';
 import 'package:pixelday/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('PixelDayApp renders idle placeholder screen', (tester) async {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'a stale secure-storage backup cannot restore a logged-out account',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      const vault = FlutterSecureStorage();
+      final storage = SecureRestSessionStorage('https://test.invalid');
+      await storage.save(
+        AuthSession(
+          userId: 'a',
+          email: 'a@test.invalid',
+          accessToken: 'access',
+          refreshToken: 'refresh',
+          expiresAt: DateTime.utc(2030),
+        ),
+      );
+      final before = Map<String, String>.of(await vault.readAll());
+      expect(before, isNotEmpty);
+      await storage.clearSessionId();
+      FlutterSecureStorage.setMockInitialValues(before);
+      expect(
+        await SecureRestSessionStorage('https://test.invalid').readSessionId(),
+        isNull,
+      );
+    },
+  );
+  testWidgets('Missing REST origin fails closed', (tester) async {
     await tester.pumpWidget(const PixelDayApp());
+    expect(find.textContaining('API_BASE_URL'), findsOneWidget);
+    expect(find.byType(LoginPage), findsNothing);
+  });
 
-    expect(find.text('PixelDay'), findsOneWidget);
-    expect(find.text('A Year in Pixels'), findsOneWidget);
+  testWidgets('REST ignores installed mock session', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({
+      'pixelday_mock_session_id': 'demo-a',
+    });
+    await tester.pumpWidget(
+      const PixelDayApp(origin: 'https://api.example.invalid'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginPage), findsOneWidget);
   });
 }

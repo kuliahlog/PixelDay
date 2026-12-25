@@ -9,6 +9,17 @@ enum JournalRejection implements Exception {
   unauthorized,
   notFound,
   dateConflict,
+  entryChanged,
+}
+
+/// A remote editor can reject a stale draft without overwriting a newer story.
+abstract interface class VersionedJournalGateway implements JournalGateway {
+  @override
+  Future<JournalEntry> update(
+    String id,
+    JournalDraft draft, {
+    DateTime? version,
+  });
 }
 
 /// Gateway terikat pada sesi; pemilik tidak pernah dikirim dalam draf.

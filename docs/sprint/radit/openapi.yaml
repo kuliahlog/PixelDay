@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: PixelDay · rancangan REST
-  version: 0.1.0
+  title: PixelDay REST
+  version: 1.0.0
   description: |
-    Rancangan dari PRD untuk diskusi tim. Ganti host contoh dengan API_BASE_URL
-    HTTPS saat layanan tersedia. Nilai di antara tanda < dan > disamarkan.
+    API_BASE_URL adalah origin HTTPS tanpa /api/v1. Nilai di antara tanda < dan >
+    disamarkan. Akses berlaku 15 menit, refresh 30 hari sejak rotasi terakhir.
 servers:
   - url: https://api.example.invalid/api/v1
 security:
@@ -55,8 +55,20 @@ paths:
     post:
       operationId: logout
       summary: Cabut sesi aktif
+      requestBody:
+        description: Pasangan refresh memungkinkan pencabutan setelah akses kedaluwarsa.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refresh_token]
+              properties:
+                refresh_token: {type: string, minLength: 1}
+            example: {refresh_token: '<refresh>'}
       responses:
         '204': {description: Sesi dicabut tanpa badan respons}
+        '400': {$ref: '#/components/responses/Invalid'}
         '401': {$ref: '#/components/responses/Unauthorized'}
   /journal-entries:
     get:
@@ -110,6 +122,12 @@ paths:
     patch:
       operationId: updateEntry
       summary: Ubah satu atau lebih field tanpa mengganti ID
+      parameters:
+        - name: If-Match
+          in: header
+          description: Nilai updated_at saat editor dibuka, diapit tanda kutip ganda.
+          schema: {type: string}
+          example: '"2026-12-04T09:00:00.000Z"'
       requestBody:
         required: true
         content:
@@ -136,6 +154,12 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/Missing'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '412':
+          description: Versi sudah berubah. Jangan timpa jurnal atau buang draf.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: entry_changed}
     delete:
       operationId: deleteEntry
       summary: Hapus entri milik akun aktif setelah konfirmasi
@@ -166,9 +190,9 @@ components:
       properties:
         entry_date: {type: string, format: date}
         mood: {type: string, enum: [happy, normal, sad, angry, tired]}
-        title: {type: string, minLength: 1, maxLength: 80, pattern: '^[^\r\n]*\S[^\r\n]*$'}
-        body: {type: string, minLength: 1, maxLength: 2000, pattern: '\S'}
-        activity: {type: string, minLength: 1, maxLength: 100, pattern: '\S'}
+        title: {type: string, minLength: 1, description: Maksimal 80 grafem, pattern: '^[^\r\n]*\S[^\r\n]*$'}
+        body: {type: string, minLength: 1, description: Maksimal 2000 grafem, pattern: '\S'}
+        activity: {type: string, minLength: 1, description: Maksimal 100 grafem, pattern: '\S'}
         energy: {type: integer, minimum: 1, maximum: 5}
     Changes:
       $ref: '#/components/schemas/Fields'
@@ -187,10 +211,10 @@ components:
         updated_at: {type: string, format: date-time}
     Error:
       type: object
-      description: Usulan bentuk galat. Kode final perlu disepakati dengan tim Go.
+      description: Kode stabil, tanpa isi jurnal atau detail internal.
       required: [code]
       properties:
-        code: {type: string, minLength: 1}
+        code: {type: string, enum: [invalid_input, unauthorized, not_found, date_conflict, entry_changed, unavailable]}
   responses:
     Session:
       description: Pasangan token dan waktu kedaluwarsa akses
@@ -198,12 +222,14 @@ components:
         application/json:
           schema:
             type: object
-            required: [access_token, refresh_token, expires_at]
+            required: [user_id, email, access_token, refresh_token, expires_at]
             properties:
+              user_id: {$ref: '#/components/schemas/Id'}
+              email: {type: string, format: email}
               access_token: {type: string, minLength: 1}
               refresh_token: {type: string, minLength: 1}
               expires_at: {type: string, format: date-time}
-          example: {access_token: '<akses>', refresh_token: '<baru>', expires_at: '2026-12-04T11:00:00Z'}
+          example: {user_id: '676000000000000000000001', email: demo-a@pixelday.app, access_token: '<akses>', refresh_token: '<baru>', expires_at: '2026-12-04T11:00:00Z'}
     Entry:
       description: Entri baru dengan ID dan waktu dari server
       content:

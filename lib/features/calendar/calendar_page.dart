@@ -67,6 +67,24 @@ class _CalendarPageState extends State<CalendarPage> {
     widget.openEditor(formatEntryDate(date));
   }
 
+  Future<void> _openToday() async {
+    final period = widget.period;
+    final store = widget.store;
+    final today = period.today;
+    if (store.year != today.year) {
+      period.goToToday();
+      setState(() => _mode = CalendarViewMode.month);
+      await store.loadYear(today.year);
+    }
+    if (!mounted ||
+        store.year != today.year ||
+        store.loadState != JournalLoadState.ready ||
+        ModalRoute.isCurrentOf(context) == false) {
+      return;
+    }
+    _handleDayTap(today, store.byDate(formatEntryDate(today)));
+  }
+
   void _handleSelectMonthFromYear(int year, int month) {
     widget.period.selectMonth(year, month);
     setState(() {
@@ -162,13 +180,10 @@ class _CalendarPageState extends State<CalendarPage> {
                                 _handleModeChanged(selection.first),
                           ),
                           FilledButton.icon(
-                            onPressed: () {
-                              if (todayEntry != null) {
-                                widget.openDetail(todayEntry.id);
-                              } else {
-                                widget.openEditor(period.todayIso);
-                              }
-                            },
+                            onPressed: store.year == period.today.year &&
+                                    store.loadState != JournalLoadState.ready
+                                ? null
+                                : _openToday,
                             icon: Icon(
                               todayEntry != null
                                   ? Icons.visibility_outlined

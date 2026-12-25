@@ -38,6 +38,11 @@ class PeriodController extends ChangeNotifier {
 
   String get todayIso => _formatIso(_today);
 
+  Duration get untilMidnight {
+    final now = _nowProvider().toLocal();
+    return DateTime(now.year, now.month, now.day + 1).difference(now);
+  }
+
   int get activeYear => _activeYear;
 
   int get activeMonth => _activeMonth;
