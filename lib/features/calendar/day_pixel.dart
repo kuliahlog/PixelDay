@@ -47,22 +47,31 @@ class DayPixel extends StatelessWidget {
     if (mood != null) {
       backgroundColor = mood.color;
       marker = mood.marker;
-      numberColor = PixelDayColors.textPrimary.withValues(alpha: 0.78);
+      numberColor = PixelDayColors.textPrimary;
       markerColor = PixelDayColors.textPrimary;
       semanticLabel = '$dateLabel, ${mood.label}, buka jurnal';
-      border = isToday
-          ? Border.all(color: PixelDayColors.primary, width: 2)
-          : Border.all(
-              color: PixelDayColors.textPrimary.withValues(alpha: 0.06),
-            );
+      border = Border.all(
+        color: isToday ? PixelDayColors.primary : PixelDayColors.pixelBorder,
+        width: 2,
+      );
     } else if (isFuture) {
       backgroundColor = PixelDayColors.background;
       marker = '·';
-      numberColor = PixelDayColors.textSecondary.withValues(alpha: 0.5);
+      numberColor = PixelDayColors.textSecondary.withValues(alpha: 0.55);
       markerColor = PixelDayColors.textSecondary.withValues(alpha: 0.45);
       semanticLabel = '$dateLabel, hari mendatang';
       border = Border.all(
-        color: PixelDayColors.border.withValues(alpha: 0.65),
+        color: PixelDayColors.border.withValues(alpha: 0.7),
+      );
+    } else if (isToday) {
+      backgroundColor = PixelDayColors.surface;
+      marker = '–';
+      numberColor = PixelDayColors.primary;
+      markerColor = PixelDayColors.primary;
+      semanticLabel = '$dateLabel, belum dicatat, tambah jurnal';
+      border = Border.all(
+        color: PixelDayColors.primary,
+        width: 2,
       );
     } else {
       backgroundColor = PixelDayColors.emptyCell;
@@ -70,9 +79,7 @@ class DayPixel extends StatelessWidget {
       numberColor = PixelDayColors.textSecondary;
       markerColor = PixelDayColors.textSecondary;
       semanticLabel = '$dateLabel, belum dicatat, tambah jurnal';
-      border = isToday
-          ? Border.all(color: PixelDayColors.primary, width: 2)
-          : Border.all(color: Colors.transparent);
+      border = null;
     }
 
     final interactive = !isFuture && onTap != null;
@@ -107,9 +114,9 @@ class DayPixel extends StatelessWidget {
                 Text(
                   currentDate.day.toString().padLeft(2, '0'),
                   style: TextStyle(
+                    fontFamily: PixelDayFonts.display,
                     fontSize: 11,
                     height: 1.1,
-                    fontFeatures: const [FontFeature.tabularFigures()],
                     fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
                     color: numberColor,
                   ),
@@ -118,8 +125,9 @@ class DayPixel extends StatelessWidget {
                 Text(
                   marker,
                   style: TextStyle(
-                    fontSize: 14,
-                    height: 1.1,
+                    fontFamily: PixelDayFonts.display,
+                    fontSize: 15,
+                    height: 1.05,
                     fontWeight: FontWeight.w700,
                     color: markerColor,
                   ),

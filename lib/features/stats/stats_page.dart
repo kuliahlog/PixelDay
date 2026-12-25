@@ -157,12 +157,45 @@ class _StatsPageState extends State<StatsPage> {
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: mood.color,
-          child: Text(
-            mood.marker,
-            semanticsLabel: mood.label,
-            style: const TextStyle(color: PixelDayColors.textPrimary),
+        leading: Semantics(
+          label: mood.label,
+          child: Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: mood.color,
+              borderRadius: BorderRadius.circular(PixelDayRadius.pixel),
+              border: Border.all(
+                color: PixelDayColors.pixelBorder,
+                width: 2,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  entry.entryDate.substring(8, 10),
+                  style: const TextStyle(
+                    fontFamily: PixelDayFonts.display,
+                    fontSize: 10,
+                    height: 1.05,
+                    fontWeight: FontWeight.w500,
+                    color: PixelDayColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  mood.marker,
+                  style: const TextStyle(
+                    fontFamily: PixelDayFonts.display,
+                    fontSize: 14,
+                    height: 1.05,
+                    fontWeight: FontWeight.w700,
+                    color: PixelDayColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         title: Text(entry.title, maxLines: 2, overflow: TextOverflow.ellipsis),

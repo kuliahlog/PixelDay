@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/contracts/journal_draft.dart';
 import 'package:pixelday/contracts/journal_entry.dart';
@@ -224,12 +225,20 @@ class _JournalDetailState extends State<JournalDetail> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
+        PixelCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                color: mood.color,
+                decoration: BoxDecoration(
+                  color: mood.color,
+                  border: const Border(
+                    bottom: BorderSide(
+                      color: PixelDayColors.pixelBorder,
+                      width: 2,
+                    ),
+                  ),
+                ),
                 padding: const EdgeInsets.all(PixelDaySpacing.lg),
                 child: Wrap(
                   spacing: PixelDaySpacing.md,
@@ -243,39 +252,56 @@ class _JournalDetailState extends State<JournalDetail> {
                       children: [
                         Text(
                           formatIndonesianDate(entry.entryDate),
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                color: PixelDayColors.textPrimary.withValues(
-                                  alpha: 0.78,
-                                ),
-                              ),
+                          style: const TextStyle(
+                            fontFamily: PixelDayFonts.display,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: PixelDayColors.textPrimary,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           mood.label,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(color: PixelDayColors.textPrimary),
+                          style: const TextStyle(
+                            fontFamily: PixelDayFonts.body,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: PixelDayColors.textPrimary,
+                          ),
                         ),
                       ],
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: PixelDaySpacing.md,
+                        horizontal: 10,
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: PixelDayColors.surface.withValues(alpha: 0.9),
+                        color: PixelDayColors.surface,
                         borderRadius: BorderRadius.circular(
-                          PixelDayRadius.pixel * 2,
+                          PixelDayRadius.pixelControl,
+                        ),
+                        border: Border.all(
+                          color: PixelDayColors.pixelBorder,
+                          width: 2,
                         ),
                       ),
-                      child: Text(
-                        '${mood.emoji} ${mood.marker}',
-                        style: const TextStyle(
-                          color: PixelDayColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PixelMoodIcon(moodCode: entry.mood, size: 22),
+                          const SizedBox(width: 6),
+                          Text(
+                            mood.marker,
+                            style: const TextStyle(
+                              fontFamily: PixelDayFonts.display,
+                              color: PixelDayColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              height: 1,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -288,14 +314,16 @@ class _JournalDetailState extends State<JournalDetail> {
                   children: [
                     Text(
                       entry.title,
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontSize: 22,
+                      ),
                     ),
-                    const SizedBox(height: PixelDaySpacing.md),
+                    const SizedBox(height: PixelDaySpacing.sm),
                     Text(
                       entry.body,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
-                    const SizedBox(height: PixelDaySpacing.xl),
+                    const SizedBox(height: PixelDaySpacing.lg),
                     const Divider(),
                     const SizedBox(height: PixelDaySpacing.lg),
                     _DetailMetaRow(label: 'Aktivitas', value: entry.activity),
@@ -313,10 +341,8 @@ class _JournalDetailState extends State<JournalDetail> {
             padding: const EdgeInsets.all(PixelDaySpacing.md),
             decoration: BoxDecoration(
               color: PixelDayColors.errorSoft,
-              borderRadius: BorderRadius.circular(PixelDayRadius.control),
-              border: Border.all(
-                color: PixelDayColors.error.withValues(alpha: 0.25),
-              ),
+              borderRadius: BorderRadius.circular(PixelDayRadius.pixelControl),
+              border: Border.all(color: PixelDayColors.error, width: 2),
             ),
             child: Semantics(
               liveRegion: true,
@@ -332,34 +358,36 @@ class _JournalDetailState extends State<JournalDetail> {
         ],
         const SizedBox(height: PixelDaySpacing.lg),
         Wrap(
-          spacing: PixelDaySpacing.sm,
+          spacing: PixelDaySpacing.md,
           runSpacing: PixelDaySpacing.sm,
           children: [
-            OutlinedButton.icon(
-              onPressed: isSaving
-                  ? null
-                  : () {
-                      widget.onEdit(entry.entryDate, id: entry.id);
-                    },
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: const Text('Ubah'),
-            ),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: PixelDayColors.error,
-                foregroundColor: PixelDayColors.onPrimary,
+            PixelShadowBox(
+              child: OutlinedButton(
+                onPressed: isSaving
+                    ? null
+                    : () {
+                        widget.onEdit(entry.entryDate, id: entry.id);
+                      },
+                child: const Text('Ubah'),
               ),
-              onPressed: isSaving ? null : () => _handleDelete(entry),
-              icon: isSaving
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: PixelDayColors.onPrimary,
-                      ),
-                    )
-                  : const Icon(Icons.delete_outline_rounded, size: 18),
-              label: const Text('Hapus'),
+            ),
+            PixelShadowBox(
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: PixelDayColors.error,
+                  foregroundColor: PixelDayColors.onPrimary,
+                ),
+                onPressed: isSaving ? null : () => _handleDelete(entry),
+                child: isSaving
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: PixelDayColors.onPrimary,
+                        ),
+                      )
+                    : const Text('Hapus'),
+              ),
             ),
           ],
         ),
@@ -369,8 +397,18 @@ class _JournalDetailState extends State<JournalDetail> {
 
   @override
   Widget build(BuildContext context) {
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Jurnal')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: canPop
+            ? const Padding(
+                padding: EdgeInsets.all(8),
+                child: PixelBackButton(),
+              )
+            : null,
+        title: const Text('Detail Jurnal'),
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: widget.store,
@@ -445,13 +483,21 @@ class _DetailEnergyRow extends StatelessWidget {
             children: [
               for (var i = 1; i <= 5; i++) ...[
                 Container(
-                  width: 10,
-                  height: 10,
+                  width: 18,
+                  height: 18,
                   decoration: BoxDecoration(
                     color: i <= energy
                         ? PixelDayColors.primary
                         : PixelDayColors.emptyCell,
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(
+                      PixelDayRadius.yearPixel,
+                    ),
+                    border: Border.all(
+                      color: i <= energy
+                          ? PixelDayColors.pixelBorder
+                          : PixelDayColors.border,
+                      width: 2,
+                    ),
                   ),
                 ),
                 if (i < 5) const SizedBox(width: 4),
@@ -461,13 +507,14 @@ class _DetailEnergyRow extends StatelessWidget {
         ),
         Text(
           '$energy / 5',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
+          style: const TextStyle(
+            fontFamily: PixelDayFonts.display,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: PixelDayColors.textPrimary,
           ),
         ),
       ],
     );
   }
 }
-

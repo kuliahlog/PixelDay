@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelday/app/period_controller.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:provider/provider.dart';
 
@@ -112,6 +113,10 @@ class _AppShellState extends State<AppShell> {
                   selectedIndex: _currentTab.index,
                   onDestinationSelected: _selectTab,
                   labelType: NavigationRailLabelType.all,
+                  leading: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: PixelDaySpacing.md),
+                    child: PixelCalendarLogo(size: 40),
+                  ),
                   destinations: const [
                     NavigationRailDestination(
                       icon: Icon(Icons.calendar_month_outlined),
@@ -131,9 +136,9 @@ class _AppShellState extends State<AppShell> {
                   ],
                 ),
                 const VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: PixelDayColors.border,
+                  width: 2,
+                  thickness: 2,
+                  color: PixelDayColors.pixelBorder,
                 ),
                 Expanded(child: body),
               ],
@@ -146,7 +151,10 @@ class _AppShellState extends State<AppShell> {
           bottomNavigationBar: DecoratedBox(
             decoration: const BoxDecoration(
               border: Border(
-                top: BorderSide(color: PixelDayColors.border),
+                top: BorderSide(
+                  color: PixelDayColors.pixelBorder,
+                  width: 2,
+                ),
               ),
             ),
             child: NavigationBar(

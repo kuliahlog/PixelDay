@@ -239,8 +239,9 @@
   - [x] Jalankan seluruh 5 langkah demo PRD secara otomatis di `test/app/integration_mock_test.dart` via `PixelDayMockApp` (tambah 4 Des Marah → ubah Senang 3/6 = 50% → filter 2–5 Des → hapus → Profil/Tentang → logout → `demo-b` kosong).
   - [x] Jalankan `flutter run -t lib/main_mock.dart` pada emulator `Pixel_5_Light` (Android 14 / API 34) — build debug, instalasi, login, dan navigasi berjalan lancar tanpa exception di log Flutter.
   - [x] Poles visual & redesign UI memakai prinsip **Taste Skill 2.6** di `lib/app/brand_mark.dart`, `lib/app/theme.dart`, `lib/app/shell.dart`, `auth/`, `calendar/`, `detail/`, `profile/`, dan `confirm_dialog.dart` (PR #10) tanpa mengubah warna inti PRD maupun berkas Radit.
+  - [x] Implementasi redesign **Cozy Pixel** dari Figma `pixelday` (PR #11): font OFL `PixelifySans` & `PlusJakartaSans`, aset PNG `assets/{branding,illustrations,moods}/`, `lib/app/pixel_widgets.dart`, border `2px #27243B` + hard shadow `#D9D3EA`, panduan di `docs/figma-kit/`, serta pemasangan `PixelMoodIcon` di seluruh layar (`MoodLegend`, `JournalDetail`, `MoodPicker`, `MoodBars`, `StatsPage`, `AboutPage`).
   - [x] Sepakati baseline integrasi `main` bersama Radit (`7db6f82` → PR #9).
-  - [x] Jalankan `flutter analyze` (`No issues found!`), `flutter test` (**107/107 PASS**), `flutter clean`, commit, dan buka PR #9 / #10 `ridwan` → `main`.
+  - [x] Jalankan `flutter analyze` (`No issues found!`), `flutter test` (**107/107 PASS**), `flutter clean`, commit, dan buka PR #9 / #10 / #11 `ridwan` → `main`.
 
 ---
 

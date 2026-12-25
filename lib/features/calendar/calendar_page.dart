@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelday/app/period_controller.dart';
+import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/contracts/journal_draft.dart';
 import 'package:pixelday/contracts/journal_entry.dart';
@@ -126,6 +127,46 @@ class _CalendarPageState extends State<CalendarPage> {
               hasEntriesInActiveMonth: hasEntriesInActiveMonth,
             );
 
+            final segment = PixelShadowBox(
+              child: SegmentedButton<CalendarViewMode>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: CalendarViewMode.month,
+                    label: Text('Bulan'),
+                  ),
+                  ButtonSegment(
+                    value: CalendarViewMode.year,
+                    label: Text('Tahun'),
+                  ),
+                ],
+                selected: {_mode},
+                onSelectionChanged: (selection) =>
+                    _handleModeChanged(selection.first),
+              ),
+            );
+
+            final primaryAction = PixelShadowBox(
+              child: FilledButton.icon(
+                onPressed: () {
+                  if (todayEntry != null) {
+                    widget.openDetail(todayEntry.id);
+                  } else {
+                    widget.openEditor(period.todayIso);
+                  }
+                },
+                icon: Icon(
+                  todayEntry != null
+                      ? Icons.visibility_outlined
+                      : Icons.add,
+                  size: 18,
+                ),
+                label: Text(
+                  todayEntry != null ? 'Lihat hari ini' : 'Catat hari ini',
+                ),
+              ),
+            );
+
             return SingleChildScrollView(
               padding: const EdgeInsets.all(PixelDaySpacing.lg),
               child: Center(
@@ -139,50 +180,23 @@ class _CalendarPageState extends State<CalendarPage> {
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: PixelDaySpacing.md),
-                      Wrap(
-                        spacing: PixelDaySpacing.sm,
-                        runSpacing: PixelDaySpacing.sm,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          SegmentedButton<CalendarViewMode>(
-                            showSelectedIcon: false,
-                            segments: const [
-                              ButtonSegment(
-                                value: CalendarViewMode.month,
-                                label: Text('Bulan'),
-                              ),
-                              ButtonSegment(
-                                value: CalendarViewMode.year,
-                                label: Text('Tahun'),
-                              ),
-                            ],
-                            selected: {_mode},
-                            onSelectionChanged: (selection) =>
-                                _handleModeChanged(selection.first),
-                          ),
-                          FilledButton.icon(
-                            onPressed: () {
-                              if (todayEntry != null) {
-                                widget.openDetail(todayEntry.id);
-                              } else {
-                                widget.openEditor(period.todayIso);
-                              }
-                            },
-                            icon: Icon(
-                              todayEntry != null
-                                  ? Icons.visibility_outlined
-                                  : Icons.edit_outlined,
-                              size: 18,
-                            ),
-                            label: Text(
-                              todayEntry != null
-                                  ? 'Lihat hari ini'
-                                  : 'Catat hari ini',
-                            ),
+                      if (isWide)
+                        Wrap(
+                          spacing: PixelDaySpacing.md,
+                          runSpacing: PixelDaySpacing.sm,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [segment, primaryAction],
+                        )
+                      else ...[
+                        SizedBox(width: double.infinity, child: segment),
+                        if (_mode == CalendarViewMode.month) ...[
+                          const SizedBox(height: PixelDaySpacing.md),
+                          SizedBox(
+                            width: double.infinity,
+                            child: primaryAction,
                           ),
                         ],
-                      ),
+                      ],
                       const SizedBox(height: PixelDaySpacing.lg),
                       if (isWide)
                         Row(
@@ -247,30 +261,28 @@ class _CalendarPageState extends State<CalendarPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(PixelDaySpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MonthPicker(
-                  period: period,
-                  onChanged: (year, month) => _ensureYearLoaded(year),
+        PixelCard(
+          padding: const EdgeInsets.all(PixelDaySpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MonthPicker(
+                period: period,
+                onChanged: (year, month) => _ensureYearLoaded(year),
+              ),
+              if (!isLoading && !isFailed) ...[
+                const SizedBox(height: PixelDaySpacing.md),
+                const Divider(),
+                const SizedBox(height: PixelDaySpacing.md),
+                MonthGrid(
+                  year: period.activeYear,
+                  month: period.activeMonth,
+                  today: period.today,
+                  entryByDate: store.byDate,
+                  onDayTap: _handleDayTap,
                 ),
-                if (!isLoading && !isFailed) ...[
-                  const SizedBox(height: PixelDaySpacing.md),
-                  const Divider(),
-                  const SizedBox(height: PixelDaySpacing.md),
-                  MonthGrid(
-                    year: period.activeYear,
-                    month: period.activeMonth,
-                    today: period.today,
-                    entryByDate: store.byDate,
-                    onDayTap: _handleDayTap,
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
         ),
         if (isLoading) ...[
@@ -288,21 +300,30 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
         ] else if (!hasEntriesInActiveMonth) ...[
           const SizedBox(height: PixelDaySpacing.md),
-          Container(
+          PixelCard(
+            backgroundColor: PixelDayColors.primarySoft,
             padding: const EdgeInsets.all(PixelDaySpacing.lg),
-            decoration: BoxDecoration(
-              color: PixelDayColors.primarySoft,
-              borderRadius: BorderRadius.circular(PixelDayRadius.card),
-              border: Border.all(color: PixelDayColors.border),
-            ),
-            child: const Text(
-              'Belum ada cerita bulan ini. Pilih tanggal untuk mulai menulis.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: PixelDayColors.textPrimary,
-                fontSize: 14,
-                height: 1.45,
-              ),
+            child: Column(
+              children: [
+                Image.asset(
+                  'assets/illustrations/empty_notebook.png',
+                  width: 84,
+                  height: 84,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: PixelDaySpacing.sm),
+                const Text(
+                  'Belum ada cerita bulan ini. Pilih tanggal untuk mulai menulis.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: PixelDayColors.textPrimary,
+                    fontSize: 14,
+                    height: 1.45,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -316,22 +337,18 @@ class _LegendCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(PixelDaySpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Suasana hati',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: PixelDayColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: PixelDaySpacing.md),
-            const MoodLegend(),
-          ],
-        ),
+    return PixelCard(
+      padding: const EdgeInsets.all(PixelDaySpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Legenda mood',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: PixelDaySpacing.md),
+          const MoodLegend(),
+        ],
       ),
     );
   }
