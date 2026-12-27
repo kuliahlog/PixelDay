@@ -1,61 +1,61 @@
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pixelday/api/rest.dart';
+import 'package:pixelday/app/pixel_day.dart';
+import 'package:pixelday/features/auth/session_storage.dart';
 
-void main() {
-  runApp(const PixelDayApp());
+void main() => runApp(const PixelDayApp());
+
+class PixelDayApp extends StatefulWidget {
+  const PixelDayApp({
+    super.key,
+    this.origin = const String.fromEnvironment('API_BASE_URL'),
+  });
+
+  final String origin;
+
+  @override
+  State<PixelDayApp> createState() => _PixelDayAppState();
 }
 
-class PixelDayApp extends StatelessWidget {
-  const PixelDayApp({super.key});
+class _PixelDayAppState extends State<PixelDayApp> {
+  Dio? _client;
+
+  @override
+  void initState() {
+    super.initState();
+    try {
+      _client = restClient(widget.origin);
+    } on FormatException {
+      // A misconfigured build must not accept credentials.
+    }
+  }
+
+  @override
+  void dispose() {
+    _client?.close(force: true);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PixelDay',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF57409A),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFFAF9FD),
-      ),
-      home: const Scaffold(
-        body: Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'PixelDay',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF27243B),
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'A Year in Pixels',
-                  style: TextStyle(
-                    fontSize: 20,
-                    color: Color(0xFF57409A),
-                  ),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'Kerangka awal proyek siap digunakan.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFF27243B),
-                  ),
-                ),
-              ],
+    final client = _client;
+    if (client == null) {
+      return const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Text(
+              'Konfigurasi PixelDay tidak valid. Periksa API_BASE_URL (HTTPS).',
+              textAlign: TextAlign.center,
             ),
           ),
         ),
-      ),
+      );
+    }
+    return PixelDay(
+      authGateway: DioAuthGateway(client),
+      sessionStorage: SecureRestSessionStorage(client.options.baseUrl),
+      journalGatewayBuilder: (session) => DioJournalGateway(client, session),
     );
   }
 }

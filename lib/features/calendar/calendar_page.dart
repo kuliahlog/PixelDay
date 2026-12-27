@@ -68,6 +68,24 @@ class _CalendarPageState extends State<CalendarPage> {
     widget.openEditor(formatEntryDate(date));
   }
 
+  Future<void> _openToday() async {
+    final period = widget.period;
+    final store = widget.store;
+    final today = period.today;
+    if (store.year != today.year) {
+      period.goToToday();
+      setState(() => _mode = CalendarViewMode.month);
+      await store.loadYear(today.year);
+    }
+    if (!mounted ||
+        store.year != today.year ||
+        store.loadState != JournalLoadState.ready ||
+        ModalRoute.isCurrentOf(context) == false) {
+      return;
+    }
+    _handleDayTap(today, store.byDate(formatEntryDate(today)));
+  }
+
   void _handleSelectMonthFromYear(int year, int month) {
     widget.period.selectMonth(year, month);
     setState(() {
@@ -101,7 +119,9 @@ class _CalendarPageState extends State<CalendarPage> {
             !isMatchingYear || store.loadState == JournalLoadState.loading;
         final isFailed =
             isMatchingYear && store.loadState == JournalLoadState.failed;
-        final todayEntry = isMatchingYear && !isLoading && !isFailed
+        final todayEntry =
+            store.year == period.today.year &&
+                store.loadState == JournalLoadState.ready
             ? store.byDate(period.todayIso)
             : null;
         final monthPrefix =
@@ -123,7 +143,6 @@ class _CalendarPageState extends State<CalendarPage> {
               isMatchingYear: isMatchingYear,
               isLoading: isLoading,
               isFailed: isFailed,
-              todayEntry: todayEntry,
               hasEntriesInActiveMonth: hasEntriesInActiveMonth,
             );
 
@@ -148,17 +167,13 @@ class _CalendarPageState extends State<CalendarPage> {
 
             final primaryAction = PixelShadowBox(
               child: FilledButton.icon(
-                onPressed: () {
-                  if (todayEntry != null) {
-                    widget.openDetail(todayEntry.id);
-                  } else {
-                    widget.openEditor(period.todayIso);
-                  }
-                },
+                onPressed:
+                    store.year == period.today.year &&
+                        store.loadState != JournalLoadState.ready
+                    ? null
+                    : _openToday,
                 icon: Icon(
-                  todayEntry != null
-                      ? Icons.visibility_outlined
-                      : Icons.add,
+                  todayEntry != null ? Icons.visibility_outlined : Icons.add,
                   size: 18,
                 ),
                 label: Text(
@@ -230,7 +245,6 @@ class _CalendarPageState extends State<CalendarPage> {
     required bool isMatchingYear,
     required bool isLoading,
     required bool isFailed,
-    required JournalEntry? todayEntry,
     required bool hasEntriesInActiveMonth,
   }) {
     if (_mode == CalendarViewMode.year) {

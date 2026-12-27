@@ -57,7 +57,6 @@ class MockAuthGateway implements AuthGateway {
       userId: account.userId,
       email: account.email,
       accessToken: 'mock-access-${account.userId}',
-      refreshToken: 'mock-refresh-${account.userId}',
       expiresAt: now.add(const Duration(hours: 24)),
     );
   }

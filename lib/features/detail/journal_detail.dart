@@ -155,12 +155,13 @@ class _JournalDetailState extends State<JournalDetail> {
 
   String _mapRejectionMessage(JournalRejection? reason) => switch (reason) {
     JournalRejection.notFound => 'Jurnal tidak ditemukan atau sudah dihapus.',
-    JournalRejection.unauthorized => 'Akses ditolak. Silakan masuk kembali.',
+    JournalRejection.unauthorized => 'Akses ditolak. Periksa koneksi dan coba lagi.',
     JournalRejection.busy =>
       'Sedang menyimpan perubahan lain. Coba sebentar lagi.',
     JournalRejection.verificationRequired =>
       'Perlu memeriksa data terbaru sebelum menghapus.',
     JournalRejection.dateConflict => 'Terjadi bentrok tanggal jurnal.',
+    JournalRejection.entryChanged => 'Jurnal berubah. Buka ulang jurnal.',
     JournalRejection.invalidInput || null => 'Gagal menghapus jurnal.',
   };
 
