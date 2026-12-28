@@ -1,5 +1,15 @@
 # Changelog PixelDay
 
+## 1.2.0 — 28 Desember 2026
+
+- Ikon Android dan layar pembuka memakai logo kalender PixelDay.
+- Halaman masuk dan daftar mendapat tampilan Cozy Pixel dengan langit pastel dan karakter mood.
+- Pengantar interaktif menampilkan kalender berwarna dan animasi statistik. Ketuk atau geser tips di atas formulir.
+- Animasi menghormati pengaturan pengurangan gerak.
+
+Pilih APK ARM64 untuk sebagian besar HP Android modern, atau ARM 32-bit untuk perangkat armeabi-v7a. Pembaruan memakai sertifikat rilis yang sama dengan v1.1.0.
+
+
 ## 1.1.0 — 28 Desember 2026
 
 **Kini kamu bisa membuat akun sendiri.** Buka PixelDay, pilih **Belum punya akun? Daftar**, lalu isi email, sandi minimal 8 karakter, dan konfirmasi sandi. Setelah berhasil, kamu langsung masuk ke kalender pribadi yang masih kosong. Sudah punya akun? Masuk dengan email dan sandi yang biasa kamu gunakan.
