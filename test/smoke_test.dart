@@ -33,8 +33,21 @@ void main() {
       );
     },
   );
-  testWidgets('Missing REST origin fails closed', (tester) async {
-    await tester.pumpWidget(const PixelDayApp());
+  testWidgets('Debug defaults to the Android emulator host without flags', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    const app = PixelDayApp();
+    expect(app.origin, 'http://10.0.2.2:8080');
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginPage), findsOneWidget);
+  });
+
+  testWidgets('An invalid REST override fails closed', (tester) async {
+    await tester.pumpWidget(
+      const PixelDayApp(origin: 'https://pixelday-be.onrender.com/api/v1'),
+    );
     expect(find.textContaining('API_BASE_URL'), findsOneWidget);
     expect(find.byType(LoginPage), findsNothing);
   });

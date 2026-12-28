@@ -20,6 +20,9 @@ class MockJournalDatabase {
   int _nextId = 1;
 
   MockJournalGateway forAccount(String userId) {
+    if (userId.startsWith('mock-user-')) {
+      _accounts.putIfAbsent(userId, () => <String, JournalEntry>{});
+    }
     final entries = _accounts[userId];
     if (entries == null) throw JournalRejection.unauthorized;
     return MockJournalGateway._(this, entries);

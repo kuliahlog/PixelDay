@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:pixelday/features/auth/auth_gateway.dart';
 import 'package:pixelday/features/auth/session_storage.dart';
@@ -76,6 +78,19 @@ class SessionController extends ChangeNotifier {
       return 'Masukkan sandi.';
     }
     return null;
+  }
+
+  static String? validateNewPassword(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return 'Masukkan sandi.';
+    if (raw.runes.length < 8) return 'Gunakan minimal 8 karakter.';
+    if (utf8.encode(raw).length > 72) return 'Sandi melebihi 72 byte.';
+    return null;
+  }
+
+  void clearFeedback() {
+    if (_feedbackMessage == null) return;
+    _feedbackMessage = null;
+    notifyListeners();
   }
 
   Future<void> restore() {
@@ -204,14 +219,26 @@ class SessionController extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> signIn(String email, String password) async {
+  Future<bool> signIn(String email, String password) =>
+      _authenticate(email, password, registering: false);
+
+  Future<bool> register(String email, String password) =>
+      _authenticate(email, password, registering: true);
+
+  Future<bool> _authenticate(
+    String email,
+    String password, {
+    required bool registering,
+  }) async {
     if (_isBusy) {
       return false;
     }
 
     final trimmedEmail = email.trim();
     final emailError = validateEmail(trimmedEmail);
-    final passwordError = validatePassword(password);
+    final passwordError = registering
+        ? validateNewPassword(password)
+        : validatePassword(password);
     if (emailError != null || passwordError != null) {
       _feedbackMessage = emailError ?? passwordError;
       notifyListeners();
@@ -225,10 +252,8 @@ class SessionController extends ChangeNotifier {
 
     try {
       // Send password verbatim without trimming or logging it.
-      final result = await _authGateway.signIn(
-        email: trimmedEmail,
-        password: password,
-      );
+      final submit = registering ? _authGateway.register : _authGateway.signIn;
+      final result = await submit(email: trimmedEmail, password: password);
 
       if (epoch != _sessionEpoch) {
         return false;

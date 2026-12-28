@@ -8,6 +8,7 @@ import 'package:pixelday/api/rest.dart';
 import 'package:pixelday/contracts/journal_draft.dart';
 import 'package:pixelday/contracts/journal_gateway.dart';
 import 'package:pixelday/contracts/mutation_result.dart';
+import 'package:pixelday/features/auth/auth_gateway.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
 import 'package:pixelday/features/auth/session_storage.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
@@ -22,11 +23,16 @@ final draft = JournalDraft(
 );
 
 void main() {
-  test('only HTTPS origins, no embedded credentials or repeated prefix', () {
+  test('debug permits the emulator host but rejects other HTTP origins', () {
+    final local = restClient('http://10.0.2.2:8080');
+    addTearDown(() => local.close(force: true));
+    expect(local.options.baseUrl, 'http://10.0.2.2:8080/api/v1');
     for (final url in [
       '',
       'https://user:x@test.org',
       'http://external.org',
+      'http://10.0.2.3:8080',
+      'http://10.0.2.2:8080/api/v1',
       'https://test.org/api/v1',
       'https://test.org?key=x',
     ]) {
@@ -36,6 +42,53 @@ void main() {
     expect(dio.options.baseUrl, 'https://test.org/api/v1');
     expect(dio.options.followRedirects, isFalse);
   });
+  test('Render checks readiness before sending login credentials', () async {
+    final client = restClient('https://pixelday-be.onrender.com');
+    addTearDown(() => client.close(force: true));
+    final requests = <RequestOptions>[];
+    var healthStatus = 204;
+    client.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          requests.add(request);
+          if (request.uri.path == '/health') {
+            handler.resolve(
+              Response<void>(requestOptions: request, statusCode: healthStatus),
+            );
+            return;
+          }
+          handler.reject(
+            DioException.badResponse(
+              statusCode: 401,
+              requestOptions: request,
+              response: Response<void>(
+                requestOptions: request,
+                statusCode: 401,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final gateway = DioAuthGateway(client);
+    Future<AuthResult> login() =>
+        gateway.signIn(email: 'demo@example.org', password: 'uji-password');
+
+    expect((await login()).failureKind, AuthFailureKind.invalidCredentials);
+    expect(requests.map((req) => '${req.method} ${req.uri.path}'), [
+      'GET /health',
+      'POST /api/v1/auth/login',
+    ]);
+    expect(requests.first.data, isNull);
+    expect(requests.first.receiveTimeout!.inSeconds, greaterThan(22));
+    expect(requests.last.receiveTimeout, const Duration(seconds: 15));
+
+    requests.clear();
+    healthStatus = 200;
+    expect((await login()).failureKind, AuthFailureKind.networkUnavailable);
+    expect(requests.single.uri.path, '/health');
+  });
+
   late Dio dio;
   late HttpServer server;
   late InMemorySessionStorage storage;
@@ -62,6 +115,7 @@ void main() {
         res.headers.contentType = ContentType.json;
         final body = await utf8.decoder.bind(req).join();
         switch (req.uri.path) {
+          case '/api/v1/auth/register':
           case '/api/v1/auth/login':
           case '/api/v1/auth/refresh':
             if (req.uri.path.endsWith('refresh')) {
@@ -70,6 +124,17 @@ void main() {
               if (!refreshing.isCompleted) refreshing.complete();
               await hold?.future;
               res.statusCode = refreshStatus;
+            } else if (req.uri.path.endsWith('register')) {
+              expect(req.method, 'POST');
+              expect(jsonDecode(body), {
+                'email': 'demo@example.org',
+                'password': ' value  ',
+              });
+              res.statusCode = status;
+              if (status == 409) {
+                res.write('{"code":"email_taken"}');
+                break;
+              }
             } else {
               expect(jsonDecode(body), {
                 'email': 'demo@example.org',
@@ -115,6 +180,27 @@ void main() {
       dio.close(force: true);
       await server.close(force: true);
     });
+    test(
+      'register handles conflict, then persists the first session',
+      () async {
+        await controller.signOut();
+        status = 409;
+        expect(
+          await controller.register('demo@example.org', ' value  '),
+          isFalse,
+        );
+        expect(controller.feedbackMessage, contains('Email sudah terdaftar'));
+        expect(await storage.readSessionId(), isNull);
+        status = 201;
+        expect(
+          await controller.register(' demo@example.org ', ' value  '),
+          isTrue,
+        );
+        expect(controller.session?.accessToken, 'access0');
+        expect(await storage.readSessionId(), 'refresh0');
+      },
+    );
+
     test('concurrent 401: one refresh, same epoch, rotate on reopen', () async {
       final epoch = controller.sessionEpoch;
       expect(await storage.readSessionId(), 'refresh0');

@@ -20,13 +20,13 @@ class MockAuthGateway implements AuthGateway {
     DateTime Function()? nowProvider,
   }) : _nowProvider = nowProvider ?? DateTime.now;
 
-  static const List<_MockAccount> _accounts = <_MockAccount>[
-    _MockAccount(
+  final _accounts = <_MockAccount>[
+    const _MockAccount(
       userId: 'demo-a',
       email: 'demo-a@pixelday.app',
       password: 'pixelday123',
     ),
-    _MockAccount(
+    const _MockAccount(
       userId: 'demo-b',
       email: 'demo-b@pixelday.app',
       password: 'pixelday123',
@@ -59,6 +59,26 @@ class MockAuthGateway implements AuthGateway {
       accessToken: 'mock-access-${account.userId}',
       expiresAt: now.add(const Duration(hours: 24)),
     );
+  }
+
+  @override
+  Future<AuthResult> register({
+    required String email,
+    required String password,
+  }) async {
+    await _waitIfNeeded();
+    if (simulateNetworkFailure) return AuthResult.networkUnavailable();
+    final normalizedEmail = email.trim().toLowerCase();
+    if (_accounts.any((account) => account.email == normalizedEmail)) {
+      return AuthResult.registrationRejected();
+    }
+    final account = _MockAccount(
+      userId: 'mock-user-${_accounts.length}',
+      email: normalizedEmail,
+      password: password,
+    );
+    _accounts.add(account);
+    return AuthResult.success(_buildSession(account));
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelday/api/rest.dart';
 import 'package:pixelday/app/pixel_day.dart';
@@ -9,7 +10,11 @@ void main() => runApp(const PixelDayApp());
 class PixelDayApp extends StatefulWidget {
   const PixelDayApp({
     super.key,
-    this.origin = const String.fromEnvironment('API_BASE_URL'),
+    this.origin = const String.fromEnvironment(
+      'API_BASE_URL',
+      // Android Emulator maps 10.0.2.2 to the development machine's loopback.
+      defaultValue: kDebugMode ? 'http://10.0.2.2:8080' : '',
+    ),
   });
 
   final String origin;

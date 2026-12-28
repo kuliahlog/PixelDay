@@ -15,7 +15,9 @@ Dio restClient(String origin) {
       uri.hasFragment ||
       (uri.path != '' && uri.path != '/') ||
       !(uri.isScheme('https') ||
-          (kDebugMode && uri.isScheme('http') && uri.host == '127.0.0.1'))) {
+          (kDebugMode &&
+              uri.isScheme('http') &&
+              (uri.host == '127.0.0.1' || uri.host == '10.0.2.2')))) {
     throw const FormatException('API_BASE_URL harus berupa origin HTTPS.');
   }
   const limit = Duration(seconds: 15);
@@ -43,6 +45,13 @@ class DioAuthGateway implements AuthGateway {
   final Dio _dio;
 
   @override
+  Future<AuthResult> register({
+    required String email,
+    required String password,
+  }) =>
+      _authenticate('register', {'email': email.trim(), 'password': password});
+
+  @override
   Future<AuthResult> signIn({
     required String email,
     required String password,
@@ -57,6 +66,21 @@ class DioAuthGateway implements AuthGateway {
     Map<String, String> input,
   ) async {
     try {
+      final origin = Uri.parse(_dio.options.baseUrl);
+      if (origin.host.endsWith('.onrender.com')) {
+        // Render can take longer to wake up than the API request timeout.
+        final health = await _dio.get<void>(
+          origin.resolve('/health').toString(),
+          options: Options(
+            receiveTimeout: const Duration(seconds: 90),
+            headers: {'Accept': 'application/json'},
+            validateStatus: (_) => true,
+          ),
+        );
+        if (health.statusCode != 204) {
+          return AuthResult.networkUnavailable();
+        }
+      }
       final response = await _dio.post<Object?>('/auth/$action', data: input);
       if (response.data case {
         'user_id': String id,
@@ -66,7 +90,7 @@ class DioAuthGateway implements AuthGateway {
         'expires_at': String expires,
       }) {
         final expiry = DateTime.tryParse(expires);
-        if (response.statusCode == 200 &&
+        if (response.statusCode == (action == 'register' ? 201 : 200) &&
             _id.hasMatch(id) &&
             SessionController.validateEmail(email) == null &&
             access.trim().isNotEmpty &&
@@ -88,6 +112,20 @@ class DioAuthGateway implements AuthGateway {
         message: 'Respons sesi tidak valid.',
       );
     } on DioException catch (error) {
+      if (action == 'register') {
+        return switch (error.response?.statusCode) {
+          409 => AuthResult.registrationRejected(),
+          400 => AuthResult.registrationRejected(
+            message: 'Periksa kembali alamat email dan sandi.',
+          ),
+          404 => AuthResult.registrationRejected(
+            message: 'Pendaftaran belum tersedia di server.',
+          ),
+          _ => AuthResult.networkUnavailable(
+            message: 'Pendaftaran belum terkonfirmasi. Coba masuk atau ulangi nanti.',
+          ),
+        };
+      }
       if (error.response?.statusCode == 401) {
         return action == 'login'
             ? AuthResult.invalidCredentials()

@@ -46,7 +46,7 @@ Pada 21 Desember, Nara memilih **Senang**, memasukkan judul “Sore di taman”,
 
 | ID | Prioritas | Hasil yang harus terlihat | Dasar |
 |---|---|---|---|
-| F01 | Must | Login, pulihkan sesi, logout dengan konfirmasi. | PDF B2–B3, hlm. 2 |
+| F01 | Must | Daftar akun, login, pulihkan sesi, logout dengan konfirmasi. | PDF B2–B3, hlm. 2 |
 | F02 | Must | Kalender bulanan interaktif dan ringkasan piksel setahun. Buka cerita dari tanggal. | Produk |
 | F03 | Must | Tambah, baca, ubah dan hapus jurnal lewat REST. Semua enam field tampil dan dapat diedit. Refresh sesudah setiap perubahan. | PDF B1, hlm. 1 |
 | F04 | Must | Grafik lima batang per bulan, total hari tercatat, mood terbanyak termasuk seri. | Produk |
@@ -58,7 +58,7 @@ Pada 21 Desember, Nara memilih **Senang**, memasukkan judul “Sore di taman”,
 
 ### Pilihan untuk menjaga cakupan
 
-- **Satu akun, satu jurnal pribadi.** Gunakan dua akun demonstrasi yang sudah disiapkan. Pendaftaran, reset sandi, berbagi publik, lampiran dan penulisan luring ditunda.
+- **Satu akun, satu jurnal pribadi.** Pendaftaran terbuka untuk semua. Setiap akun baru mulai dengan jurnal kosong. Reset sandi, berbagi publik, lampiran dan penulisan luring ditunda.
 - **Satu entitas, enam field.** Kalender dan grafik dihitung di ponsel dari entri akun aktif. Tidak perlu tabel statistik, layanan AI atau layanan grafik eksternal.
 - **Bahasa Indonesia.** Mood tetap memakai lima pilihan yang disepakati. Grafik hanya merangkum catatan pengguna. Jangan memberi diagnosis, skor kesehatan atau penilaian atas hari yang kosong.
 - **Jika terlambat.** Tunda F09, sederhanakan animasi menjadi transisi warna lalu utamakan penyaring satu tanggal jika rentang belum siap. Laporkan perubahan lingkup dan sesuaikan uji serta dokumentasi.
@@ -138,6 +138,7 @@ flowchart TD
 |---|---|---|
 | 01 · Pembuka | Logo piksel dan indikator pemeriksaan sesi. | Tanpa jeda buatan. Jika penyimpanan gagal, beri pilihan coba lagi atau masuk ulang. |
 | 02 · Login | Alamat email, sandi, tombol tampilkan sandi dan Masuk. | Validasi sebelum mengirim. Bedakan sukses, sandi salah dan server tidak terjangkau. |
+| 02a · Buat akun | Email, sandi, konfirmasi sandi dan Daftar. | Periksa kecocokan sandi di perangkat. Setelah berhasil, langsung masuk ke kalender. |
 | 03 · Kalender | Pertanyaan “Bagaimana harimu?”, bulan aktif, grid, legenda, tombol Hari ini dan aksi utama. | Tetap tampilkan grid pada bulan yang kosong. Tawarkan menulis pada tanggal yang sah. |
 | 04 · Tahun | Tahun aktif, navigasi tahun, peta warna setahun dan legenda yang sama. | Buka bulan dengan mengetuk baris. Tampilkan tanggal tidak sah sebagai celah. |
 | 05 · Tambah / Ubah | Pemilih tanggal, lima emoji, judul, isi, aktivitas, energi 1–5 dan tombol Simpan. | Mode edit mengisi semua nilai dari salinan entri. Tanyakan sebelum membuang draf yang berubah. |
@@ -176,7 +177,9 @@ flowchart TD
 4. Bila pengguna mengubah tanggal lintas bulan, kirim PATCH untuk ID yang sama. Jika tanggal tujuan bentrok, pertahankan kedua entri asli dan draf edit agar pengguna bisa memilih tanggal lain.
 5. Simpan tanggal sebagai nilai kalender tanpa konversi UTC. Gunakan timestamp hanya untuk metadata. Perubahan zona perangkat tidak mengubah tanggal entri yang telah tersimpan.
 
-### Validasi login
+### Validasi login dan pendaftaran
+
+Untuk pendaftaran, email harus unik tanpa membedakan kapitalisasi. Sandi minimal 8 karakter, maksimal 72 byte UTF-8 dan tidak boleh hanya berisi spasi. Konfirmasi sandi hanya diperiksa di aplikasi.
 
 Trim email dan periksa format. Sandi wajib diisi dan dikirim apa adanya. Jangan menyimpan sandi. Tampilkan “Berhasil masuk” setelah sesi sah, “Email atau sandi salah” untuk penolakan kredensial, dan “Server tidak dapat dihubungi” jika permintaan gagal karena koneksi.
 
@@ -316,6 +319,7 @@ Gunakan URL dasar HTTPS API Go dari `API_BASE_URL`. Kirim JSON dan tambahkan `Au
 
 | Method dan rute relatif | Input | Respons yang digunakan |
 |---|---|---|
+| POST `/api/v1/auth/register` | `email`, `password` | `201`, sesi seperti login. `409 email_taken` bila email sudah terpakai. |
 | POST `/api/v1/auth/login` | `email`, `password` | `200`, sesi berisi `access_token`, `refresh_token` dan `expires_at`. |
 | POST `/api/v1/auth/refresh` | `refresh_token` | `200`, pasangan token baru dan `expires_at` untuk menggantikan sesi tersimpan. |
 | POST `/api/v1/auth/logout` | Sesi aktif | `204`, sesi dicabut di server dan aplikasi membersihkan sesi perangkat. |

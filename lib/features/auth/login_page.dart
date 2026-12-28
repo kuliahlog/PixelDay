@@ -4,11 +4,7 @@ import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({
-    super.key,
-    required this.controller,
-    this.onAuthenticated,
-  });
+  const LoginPage({super.key, required this.controller, this.onAuthenticated});
 
   final SessionController controller;
   final VoidCallback? onAuthenticated;
@@ -18,16 +14,33 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  var _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final _confirmationController = TextEditingController();
+  bool _registering = false;
   bool _obscurePassword = true;
+  bool _obscureConfirmation = true;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmationController.dispose();
     super.dispose();
+  }
+
+  void _switchMode() {
+    if (widget.controller.isBusy) return;
+    FocusScope.of(context).unfocus();
+    widget.controller.clearFeedback();
+    _passwordController.clear();
+    _confirmationController.clear();
+    setState(() {
+      _formKey = GlobalKey<FormState>();
+      _registering = !_registering;
+      _obscurePassword = _obscureConfirmation = true;
+    });
   }
 
   Future<void> _handleSubmit() async {
@@ -35,7 +48,11 @@ class _LoginPageState extends State<LoginPage> {
     if (form == null || !form.validate()) {
       return;
     }
-    final success = await widget.controller.signIn(
+    FocusScope.of(context).unfocus();
+    final submit = _registering
+        ? widget.controller.register
+        : widget.controller.signIn;
+    final success = await submit(
       _emailController.text,
       _passwordController.text,
     );
@@ -44,12 +61,77 @@ class _LoginPageState extends State<LoginPage> {
     }
     if (success) {
       _passwordController.clear();
+      _confirmationController.clear();
       widget.onAuthenticated?.call();
     }
   }
 
+  Widget _passwordField({bool confirmation = false}) {
+    final isBusy = widget.controller.isBusy;
+    final hidden = confirmation ? _obscureConfirmation : _obscurePassword;
+    final last = !_registering || confirmation;
+    final label = confirmation ? 'konfirmasi sandi' : 'sandi';
+    return TextFormField(
+      key: Key(
+        confirmation
+            ? 'register_confirmation_field'
+            : '${_mode}_password_field',
+      ),
+      controller: confirmation ? _confirmationController : _passwordController,
+      enabled: !isBusy,
+      obscureText: hidden,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: last ? TextInputAction.done : TextInputAction.next,
+      onFieldSubmitted: last ? (_) => _handleSubmit() : null,
+      decoration: InputDecoration(
+        hintText: confirmation ? 'Ulangi sandi' : 'Masukkan sandi',
+        helperText: _registering && !confirmation ? 'Minimal 8 karakter' : null,
+        errorMaxLines: 3,
+        suffixIcon: IconButton(
+          tooltip: '${hidden ? 'Tampilkan' : 'Sembunyikan'} $label',
+          onPressed: isBusy
+              ? null
+              : () {
+                  setState(() {
+                    if (confirmation) {
+                      _obscureConfirmation = !hidden;
+                    } else {
+                      _obscurePassword = !hidden;
+                    }
+                  });
+                },
+          icon: Icon(
+            hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          ),
+        ),
+      ),
+      validator: (value) {
+        if (confirmation) {
+          if (value == null || value.isEmpty) return 'Ulangi sandi.';
+          return value == _passwordController.text
+              ? null
+              : 'Konfirmasi sandi tidak cocok.';
+        }
+        return _registering
+            ? SessionController.validateNewPassword(value)
+            : SessionController.validatePassword(value);
+      },
+    );
+  }
+
+  String get _mode => _registering ? 'register' : 'login';
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope<void>(
+    canPop: !_registering,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _registering) _switchMode();
+    },
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
     return ListenableBuilder(
@@ -114,9 +196,13 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: PixelDaySpacing.md),
                       Text(
-                        'Masuk ke jurnal suasana hatimu',
+                        _registering
+                            ? 'Buat akun'
+                            : 'Masuk ke jurnal suasana hatimu',
                         textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium,
+                        style: _registering
+                            ? textTheme.titleLarge
+                            : textTheme.bodyMedium,
                       ),
                       const SizedBox(height: PixelDaySpacing.xl),
                       PixelCard(
@@ -127,7 +213,7 @@ class _LoginPageState extends State<LoginPage> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (feedback != null) ...[
+                              if (feedback != null && !_registering) ...[
                                 Semantics(
                                   liveRegion: true,
                                   child: Container(
@@ -203,7 +289,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               const SizedBox(height: 6),
                               TextFormField(
-                                key: const Key('login_email_field'),
+                                key: Key('${_mode}_email_field'),
                                 controller: _emailController,
                                 enabled: !isBusy,
                                 keyboardType: TextInputType.emailAddress,
@@ -211,6 +297,7 @@ class _LoginPageState extends State<LoginPage> {
                                 autocorrect: false,
                                 decoration: const InputDecoration(
                                   hintText: 'nama@email.com',
+                                  errorMaxLines: 2,
                                 ),
                                 validator: SessionController.validateEmail,
                               ),
@@ -222,44 +309,36 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              TextFormField(
-                                key: const Key('login_password_field'),
-                                controller: _passwordController,
-                                enabled: !isBusy,
-                                obscureText: _obscurePassword,
-                                textInputAction: TextInputAction.done,
-                                onFieldSubmitted: (_) {
-                                  _handleSubmit();
-                                },
-                                decoration: InputDecoration(
-                                  hintText: 'Masukkan sandi',
-                                  suffixIcon: IconButton(
-                                    tooltip: _obscurePassword
-                                        ? 'Tampilkan sandi'
-                                        : 'Sembunyikan sandi',
-                                    onPressed: isBusy
-                                        ? null
-                                        : () {
-                                            setState(() {
-                                              _obscurePassword =
-                                                  !_obscurePassword;
-                                            });
-                                          },
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
+                              _passwordField(),
+                              if (_registering) ...[
+                                const SizedBox(height: PixelDaySpacing.md),
+                                Text(
+                                  'Konfirmasi sandi',
+                                  style: textTheme.labelLarge?.copyWith(
+                                    fontSize: 13,
                                   ),
                                 ),
-                                validator: SessionController.validatePassword,
-                              ),
+                                const SizedBox(height: 6),
+                                _passwordField(confirmation: true),
+                                if (feedback != null) ...[
+                                  const SizedBox(height: PixelDaySpacing.md),
+                                  Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      feedback,
+                                      style: textTheme.bodyMedium?.copyWith(
+                                        color: PixelDayColors.error,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                               const SizedBox(height: PixelDaySpacing.xl),
                               PixelShadowBox(
                                 child: SizedBox(
                                   width: double.infinity,
                                   child: FilledButton(
-                                    key: const Key('login_submit_button'),
+                                    key: Key('${_mode}_submit_button'),
                                     onPressed: isBusy
                                         ? null
                                         : () {
@@ -274,12 +353,27 @@ class _LoginPageState extends State<LoginPage> {
                                               color: PixelDayColors.onPrimary,
                                             ),
                                           )
-                                        : const Text('Masuk'),
+                                        : Text(
+                                            _registering ? 'Daftar' : 'Masuk',
+                                          ),
                                   ),
                                 ),
                               ),
                             ],
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: PixelDaySpacing.sm),
+                      TextButton(
+                        onPressed: isBusy ? null : _switchMode,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: Text(
+                          _registering
+                              ? 'Sudah punya akun? Masuk'
+                              : 'Belum punya akun? Daftar',
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
