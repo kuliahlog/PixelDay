@@ -56,4 +56,6 @@ config.local.json
 /backend/
 *.jks
 *.keystore
+*.p12
+*.pfx
 key.properties
