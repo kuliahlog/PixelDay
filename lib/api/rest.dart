@@ -57,6 +57,21 @@ class DioAuthGateway implements AuthGateway {
     Map<String, String> input,
   ) async {
     try {
+      final origin = Uri.parse(_dio.options.baseUrl);
+      if (origin.host.endsWith('.onrender.com')) {
+        // Render can take longer to wake up than the API request timeout.
+        final health = await _dio.get<void>(
+          origin.resolve('/health').toString(),
+          options: Options(
+            receiveTimeout: const Duration(seconds: 90),
+            headers: {'Accept': 'application/json'},
+            validateStatus: (_) => true,
+          ),
+        );
+        if (health.statusCode != 204) {
+          return AuthResult.networkUnavailable();
+        }
+      }
       final response = await _dio.post<Object?>('/auth/$action', data: input);
       if (response.data case {
         'user_id': String id,
