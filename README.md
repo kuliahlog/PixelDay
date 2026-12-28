@@ -4,6 +4,8 @@
 
 PixelDay adalah rancangan aplikasi jurnal suasana hati pribadi untuk Android. Pengguna memilih satu dari lima emoji dan menulis cerita singkat. Setiap hari yang tercatat menjadi satu piksel berwarna di kalender. Ketuk piksel untuk membaca kembali cerita hari itu.
 
+**[Unduh PixelDay untuk Android](https://github.com/kuliahlog/PixelDay/releases/latest)** · [Changelog dan panduan instalasi](CHANGELOG.md)
+
 ## Menjalankan di Android Emulator
 
 1. Di terminal backend Go, jalankan `air` dari folder yang berisi `go.mod` dan `.env`. Tunggu log **PixelDay siap**.
