@@ -185,7 +185,7 @@ Widget demoApp(
       },
     ),
     aboutBuilder: (_) =>
-        AboutPage(teamNames: teamMemberNames, version: '1.0.0+1'),
+        AboutPage(teamNames: teamMemberNames, version: '1.1.0+2'),
     detailBuilder: (_, args) => JournalDetail(
       entryId: args.id,
       store: store,

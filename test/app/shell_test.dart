@@ -194,7 +194,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tentang'), findsOneWidget);
       expect(find.text('PixelDay'), findsOneWidget);
-      expect(find.text('Versi 1.0.0+1'), findsOneWidget);
+      expect(find.text('Versi 1.1.0+2'), findsOneWidget);
     });
 
     testWidgets(

@@ -153,7 +153,7 @@ void main() {
         expect(find.byType(AboutPage), findsOneWidget);
         expect(find.text('Tentang'), findsOneWidget);
         expect(find.text('PixelDay'), findsOneWidget);
-        expect(find.text('Versi 1.0.0+1'), findsOneWidget);
+        expect(find.text('Versi 1.1.0+2'), findsOneWidget);
         expect(find.text('Ridwan Hakim Ramadhan'), findsOneWidget);
         expect(find.text('Radit'), findsOneWidget);
 
