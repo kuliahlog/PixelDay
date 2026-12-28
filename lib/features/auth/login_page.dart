@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelday/app/pixel_widgets.dart';
 import 'package:pixelday/app/theme.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
+import 'package:pixelday/features/auth/welcome_header.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.controller, this.onAuthenticated});
@@ -85,6 +87,12 @@ class _LoginPageState extends State<LoginPage> {
       textInputAction: last ? TextInputAction.done : TextInputAction.next,
       onFieldSubmitted: last ? (_) => _handleSubmit() : null,
       decoration: InputDecoration(
+        prefixIcon: Icon(
+          confirmation
+              ? Icons.verified_user_outlined
+              : Icons.lock_outline_rounded,
+          size: 21,
+        ),
         hintText: confirmation ? 'Ulangi sandi' : 'Masukkan sandi',
         helperText: _registering && !confirmation ? 'Minimal 8 karakter' : null,
         errorMaxLines: 3,
@@ -128,262 +136,229 @@ class _LoginPageState extends State<LoginPage> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop && _registering) _switchMode();
     },
-    child: _buildPage(context),
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: PixelDayColors.primarySoft,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: _buildPage(context),
+    ),
   );
 
   Widget _buildPage(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) {
-        final isBusy = widget.controller.isBusy;
-        final feedback = widget.controller.feedbackMessage;
-        final isError = !widget.controller.isAuthenticated && feedback != null;
-
-        return Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(PixelDaySpacing.xl),
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    return Scaffold(
+      backgroundColor: PixelDayColors.primarySoft,
+      body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WelcomeHeader(registering: _registering),
+            SafeArea(
+              top: false,
+              minimum: EdgeInsets.fromLTRB(
+                narrow ? 14 : 22,
+                0,
+                narrow ? 14 : 22,
+                16,
+              ),
+              child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: PixelDaySpacing.md,
-                        runSpacing: PixelDaySpacing.sm,
-                        children: [
-                          PixelCalendarLogo(size: 54),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'PixelDay',
-                                style: TextStyle(
-                                  fontFamily: PixelDayFonts.display,
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.05,
-                                  color: PixelDayColors.textPrimary,
-                                  shadows: [
-                                    Shadow(
-                                      color: PixelDayColors.pixelShadow,
-                                      offset: Offset(2, 2),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'A YEAR IN PIXELS',
-                                style: TextStyle(
-                                  fontFamily: PixelDayFonts.display,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  letterSpacing: 1.2,
-                                  color: PixelDayColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: PixelDaySpacing.md),
-                      Text(
-                        _registering
-                            ? 'Buat akun'
-                            : 'Masuk ke jurnal suasana hatimu',
-                        textAlign: TextAlign.center,
-                        style: _registering
-                            ? textTheme.titleLarge
-                            : textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: PixelDaySpacing.xl),
-                      PixelCard(
-                        padding: const EdgeInsets.all(20),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (feedback != null && !_registering) ...[
-                                Semantics(
-                                  liveRegion: true,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(
-                                      PixelDaySpacing.md,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isError
-                                          ? PixelDayColors.errorSoft
-                                          : PixelDayColors.primarySoft,
-                                      borderRadius: BorderRadius.circular(
-                                        PixelDayRadius.pixelControl,
-                                      ),
-                                      border: Border.all(
-                                        color: isError
-                                            ? PixelDayColors.error
-                                            : PixelDayColors.pixelBorder,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 22,
-                                          height: 22,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: isError
-                                                ? PixelDayColors.error
-                                                : PixelDayColors.primary,
-                                            borderRadius: BorderRadius.circular(
-                                              PixelDayRadius.yearPixel,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            isError ? '!' : '✓',
-                                            style: const TextStyle(
-                                              fontFamily: PixelDayFonts.display,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: PixelDayColors.onPrimary,
-                                              height: 1,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(
-                                          width: PixelDaySpacing.sm,
-                                        ),
-                                        Expanded(
-                                          child: Text(
-                                            feedback,
-                                            style: TextStyle(
-                                              color: isError
-                                                  ? PixelDayColors.error
-                                                  : PixelDayColors.primary,
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 13,
-                                              height: 1.35,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: PixelDaySpacing.lg),
-                              ],
-                              Text(
-                                'Email',
-                                style: textTheme.labelLarge?.copyWith(
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                key: Key('${_mode}_email_field'),
-                                controller: _emailController,
-                                enabled: !isBusy,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autocorrect: false,
-                                decoration: const InputDecoration(
-                                  hintText: 'nama@email.com',
-                                  errorMaxLines: 2,
-                                ),
-                                validator: SessionController.validateEmail,
-                              ),
-                              const SizedBox(height: PixelDaySpacing.md),
-                              Text(
-                                'Sandi',
-                                style: textTheme.labelLarge?.copyWith(
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              _passwordField(),
-                              if (_registering) ...[
-                                const SizedBox(height: PixelDaySpacing.md),
-                                Text(
-                                  'Konfirmasi sandi',
-                                  style: textTheme.labelLarge?.copyWith(
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                _passwordField(confirmation: true),
-                                if (feedback != null) ...[
-                                  const SizedBox(height: PixelDaySpacing.md),
-                                  Semantics(
-                                    liveRegion: true,
-                                    child: Text(
-                                      feedback,
-                                      style: textTheme.bodyMedium?.copyWith(
-                                        color: PixelDayColors.error,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                              const SizedBox(height: PixelDaySpacing.xl),
-                              PixelShadowBox(
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  child: FilledButton(
-                                    key: Key('${_mode}_submit_button'),
-                                    onPressed: isBusy
-                                        ? null
-                                        : () {
-                                            _handleSubmit();
-                                          },
-                                    child: isBusy
-                                        ? const SizedBox(
-                                            width: 20,
-                                            height: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: PixelDayColors.onPrimary,
-                                            ),
-                                          )
-                                        : Text(
-                                            _registering ? 'Daftar' : 'Masuk',
-                                          ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: PixelDaySpacing.sm),
-                      TextButton(
-                        onPressed: isBusy ? null : _switchMode,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        child: Text(
-                          _registering
-                              ? 'Sudah punya akun? Masuk'
-                              : 'Belum punya akun? Daftar',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
+                  child: ListenableBuilder(
+                    listenable: widget.controller,
+                    builder: (context, _) => _buildForm(context, narrow),
                   ),
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context, bool narrow) {
+    final textTheme = Theme.of(context).textTheme;
+    final isBusy = widget.controller.isBusy;
+    final feedback = widget.controller.feedbackMessage;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PixelCard(
+          borderRadius: 16,
+          shadowOffset: const Offset(3, 5),
+          padding: EdgeInsets.all(narrow ? 16 : 22),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 6,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      _registering ? 'Buat akun' : 'Hai lagi!',
+                      style: textTheme.headlineMedium,
+                    ),
+                    _MoodFriends(registering: _registering),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  _registering
+                      ? 'Daftar untuk mulai menulis jurnal.'
+                      : 'Masuk untuk melanjutkan jurnalmu.',
+                  style: textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 20),
+                Text('Email', style: textTheme.labelLarge),
+                const SizedBox(height: 7),
+                TextFormField(
+                  key: Key('${_mode}_email_field'),
+                  controller: _emailController,
+                  enabled: !isBusy,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.mail_outline_rounded, size: 21),
+                    hintText: 'nama@email.com',
+                    errorMaxLines: 2,
+                  ),
+                  validator: SessionController.validateEmail,
+                ),
+                const SizedBox(height: 15),
+                Text('Sandi', style: textTheme.labelLarge),
+                const SizedBox(height: 7),
+                _passwordField(),
+                if (_registering) ...[
+                  const SizedBox(height: 15),
+                  Text('Konfirmasi sandi', style: textTheme.labelLarge),
+                  const SizedBox(height: 7),
+                  _passwordField(confirmation: true),
+                ],
+                if (feedback != null)
+                  _FeedbackBanner(
+                    message: feedback,
+                    error: !widget.controller.isAuthenticated,
+                  ),
+                const SizedBox(height: 22),
+                PixelShadowBox(
+                  shadowColor: PixelDayColors.pixelBorder,
+                  child: FilledButton.icon(
+                    key: Key('${_mode}_submit_button'),
+                    onPressed: isBusy ? null : _handleSubmit,
+                    iconAlignment: IconAlignment.end,
+                    icon: isBusy
+                        ? null
+                        : const Icon(Icons.arrow_forward_rounded, size: 20),
+                    label: isBusy
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: PixelDayColors.onPrimary,
+                            ),
+                          )
+                        : Text(
+                            _registering ? 'Daftar' : 'Masuk',
+                            style: const TextStyle(fontSize: 18),
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        );
-      },
+        ),
+        const SizedBox(height: 15),
+        TextButton(
+          onPressed: isBusy ? null : _switchMode,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            textStyle: textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          child: Text(
+            _registering
+                ? 'Sudah punya akun? Masuk'
+                : 'Belum punya akun? Daftar',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MoodFriends extends StatelessWidget {
+  const _MoodFriends({required this.registering});
+  final bool registering;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Transform.rotate(
+          angle: -.15,
+          child: PixelMoodIcon(
+            moodCode: registering ? 'tired' : 'normal',
+            size: 26,
+          ),
+        ),
+        Transform.rotate(
+          angle: .13,
+          child: const PixelMoodIcon(moodCode: 'happy', size: 31),
+        ),
+      ],
+    );
+  }
+}
+
+class _FeedbackBanner extends StatelessWidget {
+  const _FeedbackBanner({required this.message, required this.error});
+
+  final String message;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = error ? PixelDayColors.error : PixelDayColors.primary;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: error ? PixelDayColors.errorSoft : PixelDayColors.primarySoft,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              error ? Icons.error_outline : Icons.check_circle_outline,
+              color: color,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

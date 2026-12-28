@@ -408,7 +408,7 @@ void main() {
         expect(find.byType(AboutPage), findsOneWidget);
         expect(find.text('Tentang'), findsOneWidget);
         expect(find.text('PixelDay'), findsOneWidget);
-        expect(find.text('Versi 1.1.0+2'), findsOneWidget);
+        expect(find.text('Versi 1.2.0+3'), findsOneWidget);
         expect(find.text('Membaca kalender'), findsOneWidget);
         expect(find.text('Ridwan Hakim Ramadhan'), findsOneWidget);
         expect(find.text('Radit'), findsOneWidget);

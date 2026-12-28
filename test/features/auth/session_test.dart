@@ -216,6 +216,7 @@ void main() {
       );
       expect(field().obscureText, isTrue);
 
+      await tester.ensureVisible(find.byTooltip('Tampilkan sandi'));
       await tester.tap(find.byTooltip('Tampilkan sandi'));
       await tester.pumpAndSettle();
       expect(field().obscureText, isFalse);
