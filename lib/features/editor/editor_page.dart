@@ -59,6 +59,9 @@ class _EditorPageState extends State<EditorPage> {
               ));
       if (discard != true || !mounted) return;
     }
+    if (_uncertain != null) {
+      _store.loadYear(context.read<PeriodController>().activeYear);
+    }
     Navigator.pop(context);
   }
 
@@ -89,7 +92,7 @@ class _EditorPageState extends State<EditorPage> {
     });
     final result = widget.id == null
         ? await _store.create(draft)
-        : await _store.update(widget.id!, draft);
+        : await _store.update(widget.id!, draft, version: _original!.updatedAt);
     if (!mounted) return;
     setState(() => _busy = false);
     switch (result.status) {
@@ -103,7 +106,8 @@ class _EditorPageState extends State<EditorPage> {
         _error = switch (result.reason) {
           JournalRejection.dateConflict => 'Sudah ada jurnal di tanggal ini. Pilih tanggal lain atau buka jurnal yang ada.',
           JournalRejection.notFound => 'Jurnal sudah tidak tersedia.',
-          JournalRejection.unauthorized => 'Sesi berakhir. Masuk kembali.',
+          JournalRejection.entryChanged => 'Jurnal sudah diubah di perangkat lain. Salin draf lalu buka ulang jurnal.',
+          JournalRejection.unauthorized => 'Belum tersimpan. Periksa koneksi dan coba lagi.',
           JournalRejection.busy => 'Tunggu hingga proses sebelumnya selesai.',
           JournalRejection.verificationRequired =>
             'Periksa hasil simpan sebelumnya.',
@@ -177,7 +181,7 @@ class _EditorPageState extends State<EditorPage> {
   Widget build(BuildContext context) {
     final today = context.watch<PeriodController>().today;
     return PopScope<void>(
-      canPop: !_busy && !_dirty && _confirmed == null,
+      canPop: !_busy && !_dirty && _confirmed == null && _uncertain == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },

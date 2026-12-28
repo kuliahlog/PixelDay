@@ -15,10 +15,7 @@ import 'package:pixelday/mock/journal_seed.dart';
 import 'package:pixelday/mock/mock_journal_gateway.dart';
 
 class _ControlledListGateway implements JournalGateway {
-  _ControlledListGateway({
-    required this.delegate,
-    required this.pendingRead,
-  });
+  _ControlledListGateway({required this.delegate, required this.pendingRead});
 
   final JournalGateway delegate;
   final Completer<void> pendingRead;
@@ -43,6 +40,37 @@ class _ControlledListGateway implements JournalGateway {
 
 void main() {
   group('FE06 independent calendar & session regressions', () {
+    testWidgets(
+      'today loads the correct year before choosing editor or detail',
+      (tester) async {
+        final period = PeriodController(
+          nowProvider: () => DateTime(2026, 12, 5),
+        );
+        period.selectMonth(2025, 12);
+        await tester.pumpWidget(
+          PixelDayMockApp(startAuthenticated: true, periodController: period),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Catat hari ini'));
+        await tester.pumpAndSettle();
+        expect(find.text('Detail Jurnal'), findsOneWidget);
+        expect(find.text('Bertemu teman'), findsOneWidget);
+      },
+    );
+
+    testWidgets('foreground clock crosses midnight on New Year', (
+      tester,
+    ) async {
+      var now = DateTime(2026, 12, 31, 23, 59, 55);
+      final period = PeriodController(nowProvider: () => now);
+      await tester.pumpWidget(
+        PixelDayMockApp(startAuthenticated: true, periodController: period),
+      );
+      await tester.pumpAndSettle();
+      now = DateTime(2027, 1, 1);
+      await tester.pump(const Duration(seconds: 6));
+      expect(period.todayIso, '2027-01-01');
+    });
     testWidgets(
       'app resume past midnight refreshes today without shifting old entries',
       (tester) async {
@@ -359,4 +387,3 @@ void main() {
     }
   });
 }
-

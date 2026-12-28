@@ -28,6 +28,37 @@ void main() {
 
   tearDown(() => store.dispose());
 
+  test('server conflict reloads the newly occupied day', () async {
+    await store.loadYear(2026);
+    final date = '2026-12-04';
+    final entry = await database.forAccount(demoA).create(draft(date));
+    expect(
+      (await store.create(draft(date))).reason,
+      JournalRejection.dateConflict,
+    );
+    expect(store.byDate(date)?.id, entry.id);
+  });
+
+  test(
+    'returning to source year verifies uncertain move before new writes',
+    () async {
+      await store.loadYear(2026);
+      final id = store.byDate('2026-12-05')!.id;
+      gateway.nextWriteFailure = MockWriteFailure.timeoutAfterCommit;
+      await store.update(id, draft('2025-01-01'));
+      gateway.failNextRead = true;
+      await store.loadYear(2026);
+      expect(store.year, 2026);
+      expect(store.loadState, JournalLoadState.failed);
+      expect(store.needsVerification, isTrue);
+      await store.retry();
+      expect(store.year, 2026);
+      expect(store.needsVerification, isFalse);
+      expect(store.byId(id), isNull);
+      expect(gateway.writeCount, 1);
+    },
+  );
+
   test('GET lama tidak mengembalikan data sebelum mutasi', () async {
     gateway.delay = const Duration(milliseconds: 10);
     final pending = store.loadYear(2026);
