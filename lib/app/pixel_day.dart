@@ -139,7 +139,7 @@ class _PixelDayState extends State<PixelDay> with WidgetsBindingObserver {
         },
       ),
       aboutBuilder: (_) =>
-          AboutPage(teamNames: teamMemberNames, version: '1.0.0+1'),
+          AboutPage(teamNames: teamMemberNames, version: '1.1.0+2'),
     );
   }
 
