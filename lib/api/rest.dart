@@ -15,7 +15,9 @@ Dio restClient(String origin) {
       uri.hasFragment ||
       (uri.path != '' && uri.path != '/') ||
       !(uri.isScheme('https') ||
-          (kDebugMode && uri.isScheme('http') && uri.host == '127.0.0.1'))) {
+          (kDebugMode &&
+              uri.isScheme('http') &&
+              (uri.host == '127.0.0.1' || uri.host == '10.0.2.2')))) {
     throw const FormatException('API_BASE_URL harus berupa origin HTTPS.');
   }
   const limit = Duration(seconds: 15);

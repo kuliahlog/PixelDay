@@ -23,11 +23,16 @@ final draft = JournalDraft(
 );
 
 void main() {
-  test('only HTTPS origins, no embedded credentials or repeated prefix', () {
+  test('debug permits the emulator host but rejects other HTTP origins', () {
+    final local = restClient('http://10.0.2.2:8080');
+    addTearDown(() => local.close(force: true));
+    expect(local.options.baseUrl, 'http://10.0.2.2:8080/api/v1');
     for (final url in [
       '',
       'https://user:x@test.org',
       'http://external.org',
+      'http://10.0.2.3:8080',
+      'http://10.0.2.2:8080/api/v1',
       'https://test.org/api/v1',
       'https://test.org?key=x',
     ]) {

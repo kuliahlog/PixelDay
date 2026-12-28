@@ -1,6 +1,8 @@
 name: APK Android uji Render
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [release/android-render-test]
 
@@ -8,28 +10,41 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - &flutter
+        name: Siapkan Flutter
+        run: |
+          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - &dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Periksa Flutter
+        run: |
+          flutter analyze --no-fatal-infos --no-pub
+          flutter test --no-pub
+
   android:
+    if: github.event_name == 'push'
+    needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Siapkan Flutter
-        run: |
-          git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Periksa Flutter
-        run: |
-          flutter pub get --enforce-lockfile
-          flutter analyze --no-fatal-infos --no-pub
-          flutter test --no-pub
+      - *flutter
+      - *dependencies
       - name: Build APK ARM
         run: |
           flutter build apk --release --no-pub \

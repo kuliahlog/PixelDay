@@ -12,7 +12,8 @@ class PixelDayApp extends StatefulWidget {
     super.key,
     this.origin = const String.fromEnvironment(
       'API_BASE_URL',
-      defaultValue: kDebugMode ? 'https://pixelday-be.onrender.com' : '',
+      // Android Emulator maps 10.0.2.2 to the development machine's loopback.
+      defaultValue: kDebugMode ? 'http://10.0.2.2:8080' : '',
     ),
   });
 

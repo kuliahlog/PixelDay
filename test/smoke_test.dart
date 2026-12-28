@@ -33,12 +33,12 @@ void main() {
       );
     },
   );
-  testWidgets('Debug without an override opens login against Render', (
+  testWidgets('Debug defaults to the Android emulator host without flags', (
     tester,
   ) async {
     FlutterSecureStorage.setMockInitialValues({});
     const app = PixelDayApp();
-    expect(app.origin, 'https://pixelday-be.onrender.com');
+    expect(app.origin, 'http://10.0.2.2:8080');
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
