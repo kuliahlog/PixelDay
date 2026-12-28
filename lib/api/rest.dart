@@ -43,6 +43,13 @@ class DioAuthGateway implements AuthGateway {
   final Dio _dio;
 
   @override
+  Future<AuthResult> register({
+    required String email,
+    required String password,
+  }) =>
+      _authenticate('register', {'email': email.trim(), 'password': password});
+
+  @override
   Future<AuthResult> signIn({
     required String email,
     required String password,
@@ -81,7 +88,7 @@ class DioAuthGateway implements AuthGateway {
         'expires_at': String expires,
       }) {
         final expiry = DateTime.tryParse(expires);
-        if (response.statusCode == 200 &&
+        if (response.statusCode == (action == 'register' ? 201 : 200) &&
             _id.hasMatch(id) &&
             SessionController.validateEmail(email) == null &&
             access.trim().isNotEmpty &&
@@ -103,6 +110,20 @@ class DioAuthGateway implements AuthGateway {
         message: 'Respons sesi tidak valid.',
       );
     } on DioException catch (error) {
+      if (action == 'register') {
+        return switch (error.response?.statusCode) {
+          409 => AuthResult.registrationRejected(),
+          400 => AuthResult.registrationRejected(
+            message: 'Periksa kembali alamat email dan sandi.',
+          ),
+          404 => AuthResult.registrationRejected(
+            message: 'Pendaftaran belum tersedia di server.',
+          ),
+          _ => AuthResult.networkUnavailable(
+            message: 'Pendaftaran belum terkonfirmasi. Coba masuk atau ulangi nanti.',
+          ),
+        };
+      }
       if (error.response?.statusCode == 401) {
         return action == 'login'
             ? AuthResult.invalidCredentials()

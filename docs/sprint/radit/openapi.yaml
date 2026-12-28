@@ -10,6 +10,39 @@ servers:
 security:
   - bearer: []
 paths:
+  /auth/register:
+    post:
+      operationId: register
+      summary: Buat akun dan mulai sesi pertama
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: {type: string, format: email, maxLength: 254}
+                password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 8
+                  pattern: '\S'
+                  description: Maksimal 72 byte UTF-8.
+      responses:
+        '201': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '409':
+          description: Email sudah terdaftar
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {code: email_taken}
+        '503':
+          description: Layanan tidak tersedia
   /auth/login:
     post:
       operationId: login
@@ -198,12 +231,14 @@ components:
         application/json:
           schema:
             type: object
-            required: [access_token, refresh_token, expires_at]
+            required: [user_id, email, access_token, refresh_token, expires_at]
             properties:
+              user_id: {$ref: '#/components/schemas/Id'}
+              email: {type: string, format: email}
               access_token: {type: string, minLength: 1}
               refresh_token: {type: string, minLength: 1}
               expires_at: {type: string, format: date-time}
-          example: {access_token: '<akses>', refresh_token: '<baru>', expires_at: '2026-12-04T11:00:00Z'}
+          example: {user_id: '676000000000000000000001', email: demo@example.invalid, access_token: '<akses>', refresh_token: '<baru>', expires_at: '2026-12-04T11:00:00Z'}
     Entry:
       description: Entri baru dengan ID dan waktu dari server
       content:

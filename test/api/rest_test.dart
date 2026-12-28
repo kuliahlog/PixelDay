@@ -75,10 +75,7 @@ void main() {
       'POST /api/v1/auth/login',
     ]);
     expect(requests.first.data, isNull);
-    expect(
-      requests.first.receiveTimeout!.inSeconds,
-      greaterThan(22),
-    );
+    expect(requests.first.receiveTimeout!.inSeconds, greaterThan(22));
     expect(requests.last.receiveTimeout, const Duration(seconds: 15));
 
     requests.clear();
@@ -113,6 +110,7 @@ void main() {
         res.headers.contentType = ContentType.json;
         final body = await utf8.decoder.bind(req).join();
         switch (req.uri.path) {
+          case '/api/v1/auth/register':
           case '/api/v1/auth/login':
           case '/api/v1/auth/refresh':
             if (req.uri.path.endsWith('refresh')) {
@@ -121,6 +119,17 @@ void main() {
               if (!refreshing.isCompleted) refreshing.complete();
               await hold?.future;
               res.statusCode = refreshStatus;
+            } else if (req.uri.path.endsWith('register')) {
+              expect(req.method, 'POST');
+              expect(jsonDecode(body), {
+                'email': 'demo@example.org',
+                'password': ' value  ',
+              });
+              res.statusCode = status;
+              if (status == 409) {
+                res.write('{"code":"email_taken"}');
+                break;
+              }
             } else {
               expect(jsonDecode(body), {
                 'email': 'demo@example.org',
@@ -166,6 +175,27 @@ void main() {
       dio.close(force: true);
       await server.close(force: true);
     });
+    test(
+      'register handles conflict, then persists the first session',
+      () async {
+        await controller.signOut();
+        status = 409;
+        expect(
+          await controller.register('demo@example.org', ' value  '),
+          isFalse,
+        );
+        expect(controller.feedbackMessage, contains('Email sudah terdaftar'));
+        expect(await storage.readSessionId(), isNull);
+        status = 201;
+        expect(
+          await controller.register(' demo@example.org ', ' value  '),
+          isTrue,
+        );
+        expect(controller.session?.accessToken, 'access0');
+        expect(await storage.readSessionId(), 'refresh0');
+      },
+    );
+
     test('concurrent 401: one refresh, same epoch, rotate on reopen', () async {
       final epoch = controller.sessionEpoch;
       expect(await storage.readSessionId(), 'refresh0');

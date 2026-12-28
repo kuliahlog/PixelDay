@@ -21,17 +21,14 @@ class AuthSession {
 
 enum AuthFailureKind {
   invalidCredentials,
+  registrationRejected,
   networkUnavailable,
   sessionExpired,
   unknown,
 }
 
 class AuthResult {
-  const AuthResult._({
-    this.session,
-    this.failureKind,
-    required this.message,
-  });
+  const AuthResult._({this.session, this.failureKind, required this.message});
 
   factory AuthResult.success(
     AuthSession session, {
@@ -42,6 +39,13 @@ class AuthResult {
     String message = 'Email atau sandi salah',
   }) => AuthResult._(
     failureKind: AuthFailureKind.invalidCredentials,
+    message: message,
+  );
+
+  factory AuthResult.registrationRejected({
+    String message = 'Email sudah terdaftar. Silakan masuk.',
+  }) => AuthResult._(
+    failureKind: AuthFailureKind.registrationRejected,
     message: message,
   );
 
@@ -67,10 +71,12 @@ class AuthResult {
 }
 
 abstract interface class AuthGateway {
-  Future<AuthResult> signIn({
+  Future<AuthResult> register({
     required String email,
     required String password,
   });
+
+  Future<AuthResult> signIn({required String email, required String password});
 
   Future<AuthResult> restoreSession({required String sessionId});
 
