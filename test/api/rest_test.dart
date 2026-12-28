@@ -8,6 +8,7 @@ import 'package:pixelday/api/rest.dart';
 import 'package:pixelday/contracts/journal_draft.dart';
 import 'package:pixelday/contracts/journal_gateway.dart';
 import 'package:pixelday/contracts/mutation_result.dart';
+import 'package:pixelday/features/auth/auth_gateway.dart';
 import 'package:pixelday/features/auth/session_controller.dart';
 import 'package:pixelday/features/auth/session_storage.dart';
 import 'package:pixelday/features/journal/journal_store.dart';
@@ -36,6 +37,56 @@ void main() {
     expect(dio.options.baseUrl, 'https://test.org/api/v1');
     expect(dio.options.followRedirects, isFalse);
   });
+  test('Render checks readiness before sending login credentials', () async {
+    final client = restClient('https://pixelday-be.onrender.com');
+    addTearDown(() => client.close(force: true));
+    final requests = <RequestOptions>[];
+    var healthStatus = 204;
+    client.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          requests.add(request);
+          if (request.uri.path == '/health') {
+            handler.resolve(
+              Response<void>(requestOptions: request, statusCode: healthStatus),
+            );
+            return;
+          }
+          handler.reject(
+            DioException.badResponse(
+              statusCode: 401,
+              requestOptions: request,
+              response: Response<void>(
+                requestOptions: request,
+                statusCode: 401,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final gateway = DioAuthGateway(client);
+    Future<AuthResult> login() =>
+        gateway.signIn(email: 'demo@example.org', password: 'uji-password');
+
+    expect((await login()).failureKind, AuthFailureKind.invalidCredentials);
+    expect(requests.map((req) => '${req.method} ${req.uri.path}'), [
+      'GET /health',
+      'POST /api/v1/auth/login',
+    ]);
+    expect(requests.first.data, isNull);
+    expect(
+      requests.first.receiveTimeout!.inSeconds,
+      greaterThan(22),
+    );
+    expect(requests.last.receiveTimeout, const Duration(seconds: 15));
+
+    requests.clear();
+    healthStatus = 200;
+    expect((await login()).failureKind, AuthFailureKind.networkUnavailable);
+    expect(requests.single.uri.path, '/health');
+  });
+
   late Dio dio;
   late HttpServer server;
   late InMemorySessionStorage storage;
